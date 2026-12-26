@@ -1,0 +1,32 @@
+# How Eddy is built
+
+## Parts
+
+| Folder           | What it holds                                             | May use                        |
+| ---------------- | --------------------------------------------------------- | ------------------------------ |
+| `src/film`       | The film and every edit, as plain data and pure functions | nothing                        |
+| `src/bridge`     | The calls between the window and the desktop side         | `film`                         |
+| `src/media`      | Reads footage and makes previews with ffmpeg              | `film`, `bridge`               |
+| `src/render`     | Writes the finished film with ffmpeg                      | `film`, `media`                |
+| `src/desktop`    | The Electron main process: files, settings, calls         | all above                      |
+| `src/components` | Buttons, sliders and icons without knowledge of films     | nothing                        |
+| `src/features`   | The home screen and the editor                            | `components`, `film`, `bridge` |
+| `src/app`        | The window that joins the features                        | `features`                     |
+
+A feature never imports another feature. The window has no access to Node.js: it only reaches the calls in `src/bridge/api.ts` and preview files through the `eddy-media:` scheme.
+
+## The film
+
+- Every position is a whole number of film frames. The frame rate is a fraction, so 29.97 is exact.
+- Clips of the face layer follow each other without gaps. A piece on another layer, and a zoom, belongs to a clip and a frame of its source. It moves along when clips are cut or moved.
+- A transition is centered on its cut and changes the picture only, so it never changes the length or the sound.
+- Every change is one of the `Edit` types in `src/film/edits/types.ts`, applied by `applyEdits`. Edits are plain data. The assistant will use the same ones, and the history already records who made a step.
+- A locked layer ignores every edit.
+
+## Preview and export
+
+The preview plays small copies in `<video>` elements. `planPlayback` says which sources a frame needs, and `FilmPlayer` keeps them in step. It opens a source two seconds before it is needed, so cuts play without a pause. While the film stands still, a canvas with a copy of the frame covers the video, because a busy browser can leave the frame before on the screen.
+
+The export cuts the film into parts of at most 12 clips and renders each one with a single ffmpeg call. Sound stays uncompressed until all parts are joined, because parts that are encoded alone drift by up to 99 ms.
+
+`spec/app.spec.e2e.ts` compares both: its footage carries the frame number in every picture.
