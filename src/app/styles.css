@@ -1,0 +1,99 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/instrument-sans';
+
+@source '../';
+
+@theme {
+  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+
+  /* neutral grays, so the colors of a film can be judged */
+  --color-ground: #0c0c0d;
+  --color-panel: #161617;
+  --color-raised: #1f1f21;
+  --color-control: #2d2d31;
+  --color-line: #2c2c30;
+  --color-edge: #3a3a3f;
+  --color-ink: #ededee;
+  --color-dim: #a5a5ab;
+  --color-faint: #8f8f96;
+  --color-alert: #ff7a6d;
+
+  /* belongs to the assistant and to nothing else */
+  --color-eddy: #c8f04f;
+  --color-eddy-ink: #14180a;
+
+  /* layers of the timeline */
+  --color-layer-zoom: #d8cf9a;
+  --color-layer-screen: #6fc0b2;
+  --color-layer-face: #46505f;
+  --color-layer-voice: #c9c9ce;
+  --color-layer-effect: #8b8b95;
+  --color-layer-room: #8f8f96;
+  --color-layer-music: #93a89a;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
+  }
+}
+
+@utility slider {
+  appearance: none;
+  background: transparent;
+
+  &::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-edge);
+  }
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: var(--color-ink);
+  }
+}
+
+/* narrow enough to leave the layers their room */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-edge) transparent;
+}
+
+/* the window is moved by its top bar */
+@utility window-bar {
+  -webkit-app-region: drag;
+
+  & button,
+  & input {
+    -webkit-app-region: no-drag;
+  }
+}
