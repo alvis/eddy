@@ -11,6 +11,7 @@
 | `src/desktop`    | The Electron main process: files, settings, calls         | all above                      |
 | `src/components` | Buttons, sliders and icons without knowledge of films     | nothing                        |
 | `src/session`    | The film that is open in the window: history and playhead | `film`, `bridge`               |
+| `src/playback`   | Shows and plays the open film                             | `session` and all it may use   |
 | `src/features`   | The home screen and the editor                            | all of the window above        |
 | `src/app`        | The window that joins the features                        | `session`, `features`          |
 
