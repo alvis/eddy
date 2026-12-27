@@ -43,6 +43,7 @@ export const Waiting: Story = {
   decorators: [withDesk({ stream, screen: { name: 'Slot' } })],
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('button', { name: 'Record' })).toBeDisabled();
+    await expect(canvas.getByText('Opening the screen')).toBeVisible();
   },
 };
 

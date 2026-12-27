@@ -22,10 +22,13 @@ const BEFORE_CUT = 2;
  */
 export const Ghost: FC<GhostProps> = (props) => {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const { film } = useFilm();
+  const { film, layout } = useFilm();
   const chosen = useSession(({ line }) => line);
-  const neighbor = findNeighbor(film, findLine(film, chosen)?.id);
-  const time = toSeconds((neighbor?.clip.out ?? 0) - BEFORE_CUT, film.rate);
+  const last =
+    findNeighbor(film, findLine(film, chosen)?.id) ??
+    // a film with only this line shows how it was said before
+    layout.clips[0];
+  const time = toSeconds((last?.clip.out ?? 0) - BEFORE_CUT, film.rate);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -34,7 +37,7 @@ export const Ghost: FC<GhostProps> = (props) => {
   }, [time]);
 
   return (
-    neighbor?.source.kind === 'video' && (
+    last?.source.kind === 'video' && (
       <video
         ref={videoRef}
         muted
@@ -42,7 +45,7 @@ export const Ghost: FC<GhostProps> = (props) => {
         className="
           absolute inset-0 size-full -scale-x-100 object-cover opacity-40
         "
-        src={getPreviewUrl(neighbor.source.key, PREVIEW_FILES.video)}
+        src={getPreviewUrl(last.source.key, PREVIEW_FILES.video)}
         {...props}
       />
     )

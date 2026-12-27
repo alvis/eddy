@@ -42,6 +42,27 @@ export const Default: Story = {
   },
 };
 
+export const OnlyThisLine: Story = {
+  decorators: [
+    withDesk(
+      {},
+      undefined,
+      applyEdits(createFilm('One line'), [
+        { type: 'addSource', source: talk },
+        { type: 'addLines', lines: [{ text: 'It is free.' }] },
+        {
+          type: 'addTake',
+          take: { line: 'line-1', source: 'source-1', in: 0, out: 90 },
+        },
+        { type: 'chooseTake', take: 'take-1' },
+      ]),
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText('Your last position')).toBeVisible();
+  },
+};
+
 export const Nothing: Story = {
   decorators: [withDesk({}, undefined, createFilm('Empty'))],
   play: async ({ canvas }) => {

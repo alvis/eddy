@@ -54,9 +54,8 @@ export const ControlBar: FC<ControlBarProps> = (props) => {
   const moments = useRecording((state) => state.moments);
   const verdict = useRecording((state) => state.verdict);
   const seconds = useRecording((state) => state.seconds);
-  const isReady = useRecording(
-    (state) => state.stream !== undefined && !isScreenLate(state),
-  );
+  const hasStream = useRecording(({ stream }) => stream !== undefined);
+  const isLate = useRecording(isScreenLate);
   const { press } = useRecordingStore().getState();
   const isTalk = settings.kind === 'talk';
 
@@ -69,7 +68,7 @@ export const ControlBar: FC<ControlBarProps> = (props) => {
       {...props}>
       <Meter loudness={moments.at(-1) ?? SILENCE} verdict={verdict} />
       <RecordButton
-        disabled={!isReady || phase === 'save'}
+        disabled={!hasStream || isLate || phase === 'save'}
         isRecording={!isTalk}
         isRunning={RUNNING.has(phase)}
         label={isTalk && phase === 'idle' ? 'Start the text' : LABELS[phase]}
@@ -83,7 +82,9 @@ export const ControlBar: FC<ControlBarProps> = (props) => {
           {formatClock(seconds)}
         </span>
         <span className="text-dim">
-          {describeNext(phase, { film, settings, chosen })}
+          {isLate
+            ? 'Opening the screen'
+            : describeNext(phase, { film, settings, chosen })}
         </span>
       </div>
     </div>
