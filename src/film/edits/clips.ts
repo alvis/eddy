@@ -116,11 +116,91 @@ export function cutRanges(film: Film, edit: EditOf<'cutRanges'>): Film {
   return replaceClips(
     film,
     film.clips.flatMap((clip) =>
-      clip.source === edit.source
+      clip.source === edit.source && clip.id === (edit.clip ?? clip.id)
         ? keepRanges(clip, subtractRanges(clip, edit.ranges), ids)
         : keepAll([clip]),
     ),
   );
+}
+
+/**
+ * shows a part of a source again that was cut out beside a clip
+ * @param film film to change
+ * @param edit clip next to it, and the source range to show
+ * @returns changed film, in which parts that touch are one clip
+ */
+export function restoreRange(film: Film, edit: EditOf<'restoreRange'>): Film {
+  const index = film.clips.findIndex(({ id }) => id === edit.clip);
+  const neighbor = film.clips[index];
+
+  if (!neighbor) {
+    return film;
+  }
+
+  const isAfter = edit.range.in >= neighbor.in;
+  const position = isAfter ? index + 1 : index;
+  const [before, after] = [film.clips[position - 1], film.clips[position]];
+  // nothing is shown twice
+  const range = {
+    in: isAfter ? Math.max(edit.range.in, neighbor.out) : edit.range.in,
+    out: isAfter ? edit.range.out : Math.min(edit.range.out, neighbor.in),
+  };
+  const isTouching = {
+    before: before?.source === neighbor.source && before.out === range.in,
+    after:
+      after?.source === neighbor.source &&
+      after.in === range.out &&
+      !after.join,
+  };
+
+  if (range.out <= range.in) {
+    return film;
+  }
+
+  if (isTouching.before && isTouching.after) {
+    return joinClips(film, before!, after!);
+  }
+
+  if (isTouching.before) {
+    return trimClip(film, {
+      type: 'trimClip',
+      clip: before!.id,
+      range: { in: before!.in, out: range.out },
+    });
+  }
+
+  return isTouching.after
+    ? trimClip(film, {
+        type: 'trimClip',
+        clip: after!.id,
+        range: { in: range.in, out: after!.out },
+      })
+    : addClips(film, {
+        type: 'addClips',
+        clips: [{ source: neighbor.source, ...range }],
+        index: position,
+      });
+}
+
+/**
+ * makes two clips and everything between them one clip
+ * @param film film to change
+ * @param first clip that stays
+ * @param second clip after it, from the same source
+ * @returns film in which whatever followed the second clip follows the first
+ */
+function joinClips(film: Film, first: Clip, second: Clip): Film {
+  const follow = <T extends { clip: string }>(item: T): T =>
+    item.clip === second.id ? { ...item, clip: first.id } : item;
+
+  return {
+    ...film,
+    clips: film.clips
+      .filter((clip) => clip !== second)
+      .map((clip) => (clip === first ? { ...clip, out: second.out } : clip)),
+    pieces: film.pieces.map(follow),
+    zooms: film.zooms.map(follow),
+  };
 }
 
 /**

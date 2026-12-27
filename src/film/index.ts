@@ -6,11 +6,17 @@ export { redo, recordStep, startHistory, undo } from './history';
 export { findClipAt, getAvailableFrames, layoutFilm } from './layout';
 export { getPieceLevel, isFixedTrack, isSoundTrack, mixTracks } from './mix';
 export { listScreens, viewFilm } from './moment';
-export { findPauses, findSilences, LEVELS_PER_SECOND } from './pauses';
+export {
+  findPauses,
+  findSilences,
+  findThreshold,
+  LEVELS_PER_SECOND,
+} from './pauses';
 export { arrange } from './places';
 export {
   estimateSeconds,
   findTake,
+  isOutdated,
   listMissingLines,
   splitWords,
 } from './script';

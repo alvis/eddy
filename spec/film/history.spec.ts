@@ -84,6 +84,7 @@ describe('fn:describeEdit', () => {
       'Set a transition',
     ],
     [{ type: 'setJoin', clip: 'clip-2' }, 'Removed a transition'],
+    [{ type: 'restoreRange', clip: 'clip-1', range }, 'part back'],
     [{ type: 'addPiece', piece }, 'Screen'],
     [{ type: 'changePiece', piece: 'piece-1', change: {} }, 'Screen'],
     [{ type: 'removePiece', piece: 'piece-1' }, 'Screen'],

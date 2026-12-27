@@ -3,6 +3,7 @@ import {
   cutRanges,
   moveClip,
   removeClip,
+  restoreRange,
   setJoin,
   splitClip,
   trimClip,
@@ -51,6 +52,7 @@ const HANDLERS: EditHandlers = {
   moveClip,
   removeClip,
   cutRanges,
+  restoreRange,
   setJoin,
   addPiece,
   changePiece,
@@ -78,6 +80,7 @@ const FACE_EDITS = new Set<Edit['type']>([
   'moveClip',
   'removeClip',
   'cutRanges',
+  'restoreRange',
   'setJoin',
   'chooseTake',
 ]);

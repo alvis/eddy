@@ -201,6 +201,59 @@ describe('fn:applyEdit', () => {
     expect(result.pieces[0]).toMatchObject({ clip: 'clip-1', at: 195 });
   });
 
+  it('should cut ranges out of one clip only', () => {
+    const twice = applyEdit(film, {
+      type: 'addClips',
+      clips: [{ source: 'source-1', in: 100, out: 200 }],
+    });
+    const result = applyEdit(twice, {
+      type: 'cutRanges',
+      source: 'source-1',
+      clip: 'clip-3',
+      ranges: [{ in: 100, out: 150 }],
+    });
+
+    expect(getRanges(result)).toEqual([
+      ['clip-1', 100, 200],
+      ['clip-2', 300, 400],
+      ['clip-3', 150, 200],
+    ]);
+  });
+
+  it.each([
+    ['at the end of a clip', 'clip-1', [150, 230], [[100, 230], [300, 400]]],
+    ['at the start of a clip', 'clip-2', [260, 310], [[100, 200], [260, 400]]],
+    ['after a clip', 'clip-1', [220, 240], [[100, 200], [220, 240], [300, 400]]],
+    ['before a clip', 'clip-1', [20, 40], [[20, 40], [100, 200], [300, 400]]],
+    ['that closes a gap', 'clip-2', [200, 300], [[100, 400]]],
+    ['that is shown already', 'clip-1', [120, 140], [[100, 200], [300, 400]]],
+    ['beside a clip that is gone', 'clip-9', [0, 9], [[100, 200], [300, 400]]],
+  ] as const)('should bring a part back %s', (_, clip, [start, out], expected) => {
+    const { clips } = applyEdit(film, {
+      type: 'restoreRange',
+      clip,
+      range: { in: start, out },
+    });
+
+    expect(clips.map((item) => [item.in, item.out])).toEqual(expected);
+  });
+
+  it('should keep what lies on a clip that becomes part of another', () => {
+    const result = applyEdits(layered, [
+      { type: 'addPiece', piece: { ...screen, clip: 'clip-2', at: 340 } },
+      {
+        type: 'restoreRange',
+        clip: 'clip-1',
+        range: { in: 200, out: 300 },
+      },
+    ]);
+
+    expect(result.pieces.map(({ clip, at }) => [clip, at])).toEqual([
+      ...layered.pieces.map(({ at }) => ['clip-1', at]),
+      ['clip-1', 340],
+    ]);
+  });
+
   it('should leave clips of other sources alone', () => {
     const result = applyEdit(film, {
       type: 'cutRanges',

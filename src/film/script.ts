@@ -99,3 +99,29 @@ export function listMissingLines(film: Film): Line[] {
 
   return film.lines.filter(({ id }) => !shown.has(id));
 }
+
+/**
+ * tells whether a line got other words after a take was recorded
+ * @param film film to look at
+ * @param take take to check
+ * @returns whether the take says something else than the script
+ */
+export function isOutdated(film: Film, take: Take): boolean {
+  const { text } = film.lines.find(({ id }) => id === take.line)!;
+
+  return (
+    take.text !== undefined &&
+    normalizeWords(take.text) !== normalizeWords(text)
+  );
+}
+
+/**
+ * reduces a text to its words, as signs and capitals are not heard
+ * @param text words with signs
+ * @returns words in small letters
+ */
+function normalizeWords(text: string): string {
+  return splitWords(text.normalize('NFKC').toLowerCase())
+    .map((word) => word.text)
+    .join(' ');
+}

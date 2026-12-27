@@ -17,6 +17,7 @@ const LABELS: Labels = {
   removeClip: () => 'Removed a clip',
   cutRanges: (_, { ranges }) =>
     ranges.length === 1 ? 'Cut a pause' : `Cut ${ranges.length} pauses`,
+  restoreRange: () => 'Brought a part back',
   setJoin: (_, { join }) =>
     join ? 'Set a transition' : 'Removed a transition',
   addPiece: (film, { piece }) => `Added to ${getTrackName(film, piece.track)}`,

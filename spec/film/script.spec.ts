@@ -6,6 +6,7 @@ import {
   describeEdit,
   estimateSeconds,
   findTake,
+  isOutdated,
   layoutFilm,
   listMissingLines,
   splitWords,
@@ -304,5 +305,26 @@ describe('fn:estimateSeconds', () => {
     expect(estimateSeconds(english)).toBeCloseTo(4.4, 0);
     expect(estimateSeconds('以前要發十一個訊息，現在只要一個。')).toBeCloseTo(4, 0);
     expect(estimateSeconds('')).toBe(0);
+  });
+});
+
+describe('fn:isOutdated', () => {
+  it.each([
+    ['the same words', 'Every week, I lost a morning!', false],
+    ['other words', 'Every week I lost an hour.', true],
+  ])('should compare a take with %s', (_, text, expected) => {
+    const changed = applyEdit(scripted, {
+      type: 'changeLine',
+      line: 'line-1',
+      change: { text },
+    });
+
+    expect(isOutdated(changed, changed.takes[0]!)).toBe(expected);
+  });
+
+  it('should trust a take without a note of its words', () => {
+    expect(
+      isOutdated(scripted, { ...scripted.takes[0]!, text: undefined }),
+    ).toBe(false);
   });
 });
