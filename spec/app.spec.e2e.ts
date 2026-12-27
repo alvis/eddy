@@ -1,22 +1,20 @@
-import { mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { _electron as electron } from 'playwright';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import { runTool } from '#media';
 
-import type { ElectronApplication, Page } from 'playwright';
+import { openApp } from './open-app';
+
+import type { OpenedApp } from './open-app';
 
 const RATE = 30;
 const COLUMNS = 10;
 const CODE_HEIGHT = 1 / 3;
 
 const footage = inject('footage');
-const root = await mkdtemp(join(tmpdir(), 'eddy-app-'));
-const films = join(root, 'films');
-const context = {} as { app: ElectronApplication; page: Page };
+const context = {} as OpenedApp;
 
 /**
  * reads the number that the footage writes into every frame
@@ -56,7 +54,7 @@ const readPosition = async (): Promise<number> => {
  * @param frame frame that it has to show
  */
 const expectPicture = async (frame: number): Promise<void> => {
-  const path = join(root, 'picture.png');
+  const path = join(context.root, 'picture.png');
   const picture = context.page.getByRole('group', { name: 'Picture' });
 
   // a found frame takes a moment until it is on the screen
@@ -79,24 +77,7 @@ const press = async (...keys: string[]): Promise<void> => {
 };
 
 beforeAll(async () => {
-  const profile = join(root, 'profile');
-
-  await mkdir(profile);
-  await writeFile(
-    join(profile, 'eddy.toml'),
-    `[files]\nfilms = ${JSON.stringify(films)}\n\n[export]\nencoder = "software"\n`,
-  );
-
-  context.app = await electron.launch({
-    args: [
-      `--user-data-dir=${profile}`,
-      // containers and hosted machines do not allow its sandbox
-      ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
-      '.',
-    ],
-  });
-  context.page = await context.app.firstWindow();
-  context.page.setDefaultTimeout(20_000);
+  Object.assign(context, await openApp());
 });
 
 afterAll(async () => {
@@ -105,7 +86,7 @@ afterAll(async () => {
 
 describe('app', () => {
   it('should export the same frames that it shows', async () => {
-    const { app, page } = context;
+    const { app, page, films } = context;
     const problems: string[] = [];
 
     page.on('console', (message) => {
