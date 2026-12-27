@@ -2,6 +2,8 @@ import { expect, fn } from 'storybook/test';
 
 import { createFilm } from '#film';
 
+import { createBridge } from '#stories';
+
 import { App } from './App';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -19,7 +21,7 @@ const meta = {
     ),
   ],
   args: {
-    bridge: {
+    bridge: createBridge({
       listFilms: fn(async () => [
         { id: 'Demo', name: 'Demo', seconds: 12, changedAt: 0 },
       ]),
@@ -28,16 +30,7 @@ const meta = {
         film: createFilm(name),
       })),
       openFilm: fn(async (id: string) => ({ id, film: createFilm(id) })),
-      saveFilm: fn(),
-      chooseFootage: fn(async () => []),
-      readFootage: fn(),
-      preparePreview: fn(),
-      exportFilm: fn(async () => ''),
-      cancelExport: fn(),
-      showFile: fn(),
-      getDroppedPath: fn(() => ''),
-      subscribe: () => fn(),
-    },
+    }),
   },
 } satisfies Meta<typeof App>;
 

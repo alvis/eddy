@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -34,8 +34,13 @@ const params = {
   config,
   previews,
   platform: 'linux',
-  chooseFootage: async () => [],
-  showFile: async () => {},
+  system: {
+    allowDevice: async () => true,
+    chooseFootage: async () => [],
+    chooseScreen: async () => {},
+    listScreens: async () => [],
+    showFile: async () => {},
+  },
   announce: vi.fn<StudioParams['announce']>(),
 } satisfies StudioParams;
 
@@ -140,6 +145,27 @@ describe('fn:createStudio', () => {
     expect(params.announce).toHaveBeenCalledWith('exportProgress', {
       share: 1,
     });
+  });
+
+  it('should keep the recordings of a film in its folder', async () => {
+    const { id } = await studio.createFilm('Recorded');
+    const recording = await studio.startRecording(id, {
+      name: 'Line 1',
+      kind: 'video',
+    });
+
+    await studio.writeRecording(
+      recording,
+      await readFile(join(footage, 'talk.mp4')),
+    );
+
+    const path = await studio.finishRecording(recording);
+
+    expect(path).toBe(
+      join(directory, 'films', 'Recorded', 'Recordings', 'Line 1.mov'),
+    );
+    expect(existsSync(path)).toBe(true);
+    expect(await studio.rescueRecordings(id)).toEqual([]);
   });
 
   it('should stop an export', async () => {

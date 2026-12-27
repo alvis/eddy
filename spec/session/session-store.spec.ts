@@ -39,6 +39,13 @@ const bridge = {
   preparePreview: vi.fn<StudioBridge['preparePreview']>(async () => {}),
   exportFilm: vi.fn<StudioBridge['exportFilm']>(async () => '/film.mp4'),
   cancelExport: vi.fn<StudioBridge['cancelExport']>(async () => {}),
+  allowDevice: vi.fn<StudioBridge['allowDevice']>(),
+  listScreens: vi.fn<StudioBridge['listScreens']>(),
+  chooseScreen: vi.fn<StudioBridge['chooseScreen']>(),
+  startRecording: vi.fn<StudioBridge['startRecording']>(),
+  writeRecording: vi.fn<StudioBridge['writeRecording']>(),
+  finishRecording: vi.fn<StudioBridge['finishRecording']>(),
+  rescueRecordings: vi.fn<StudioBridge['rescueRecordings']>(),
   showFile: vi.fn<StudioBridge['showFile']>(),
   getDroppedPath: vi.fn<StudioBridge['getDroppedPath']>(),
   subscribe: (name, listener) => {
@@ -182,6 +189,49 @@ describe('open film', () => {
         empty.getState().setPlaying(true);
 
         expect(empty.getState().isPlaying).toBe(false);
+      });
+
+      it('should play a part of the film until it ends', async () => {
+        const { playSpan, setPlaying } = store.getState();
+        const onEnd = vi.fn();
+        const playing = playSpan({ start: 20, end: 60 }).then(onEnd);
+
+        expect(store.getState()).toMatchObject({
+          frame: 20,
+          isPlaying: true,
+          stopAt: 60,
+        });
+
+        // news about anything else does not end it
+        store.getState().seek(40);
+        await Promise.resolve();
+        expect(onEnd).not.toHaveBeenCalled();
+
+        setPlaying(false);
+        await playing;
+
+        expect(onEnd).toHaveBeenCalledOnce();
+        expect(store.getState().stopAt).toBeUndefined();
+      });
+
+      it('should not wait for a part without frames', async () => {
+        await store.getState().playSpan({ start: 60, end: 60 });
+
+        expect(store.getState().isPlaying).toBe(false);
+      });
+
+      it('should open a screen for a line and stop what plays', () => {
+        const { setPlaying, openWorkspace } = store.getState();
+
+        setPlaying(true);
+        openWorkspace('record', 'line-2');
+        openWorkspace('edit');
+
+        expect(store.getState()).toMatchObject({
+          workspace: 'edit',
+          line: 'line-2',
+          isPlaying: false,
+        });
       });
 
       it('should limit the size of the timeline', () => {

@@ -3,10 +3,20 @@ import { exportFilm } from '#render';
 
 import { getEncoderArgs } from './config';
 import { FilmLibrary } from './library';
+import { RecordingDesk } from './recordings';
 
 import type { StudioApi, StudioEvents } from '#bridge';
 
 import type { Config } from './config';
+
+/** folder beside the film for what is recorded in the app */
+const RECORDINGS = 'Recordings';
+
+/** calls that only the system can answer */
+type SystemCalls = Pick<
+  StudioApi,
+  'allowDevice' | 'chooseFootage' | 'chooseScreen' | 'listScreens' | 'showFile'
+>;
 
 /** what the desktop side needs from the computer */
 export interface StudioParams {
@@ -14,8 +24,7 @@ export interface StudioParams {
   /** folder for preview files */
   previews: string;
   platform: NodeJS.Platform;
-  chooseFootage: StudioApi['chooseFootage'];
-  showFile: StudioApi['showFile'];
+  system: SystemCalls;
   /** sends news to the window */
   announce: <Name extends keyof StudioEvents>(
     name: Name,
@@ -29,18 +38,18 @@ export interface StudioParams {
  * @returns calls of the window
  */
 export function createStudio(params: StudioParams): StudioApi {
-  const { config, previews, platform, announce } = params;
+  const { config, previews, platform, system, announce } = params;
   const { ffmpeg, ffprobe } = config.tools;
   const library = new FilmLibrary({ directory: config.files.films });
+  const recordings = new RecordingDesk({ ffmpeg });
   let running = new AbortController();
 
   return {
+    ...system,
     listFilms: async () => library.list(),
     createFilm: async (name) => library.create(name),
     openFilm: async (id) => library.open(id),
     saveFilm: async (id, film) => library.save(id, film),
-    chooseFootage: params.chooseFootage,
-    showFile: params.showFile,
     readFootage: async (path, rate) => readFootage(path, { ffprobe, rate }),
     preparePreview: async (footage, rate) =>
       makePreview(footage, {
@@ -71,5 +80,11 @@ export function createStudio(params: StudioParams): StudioApi {
     cancelExport: async () => {
       running.abort();
     },
+    startRecording: async (film, recording) =>
+      recordings.start(library.getPath(film, RECORDINGS), recording),
+    writeRecording: async (id, part) => recordings.write(id, part),
+    finishRecording: async (id) => recordings.finish(id),
+    rescueRecordings: async (film) =>
+      recordings.rescue(library.getPath(film, RECORDINGS)),
   };
 }

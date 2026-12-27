@@ -200,7 +200,7 @@ describe('fn:applyEdit', () => {
             source: 'source-1',
             in: 700,
             out: 760,
-            screen: { source: 'source-2', shift: 0 },
+            screen: { source: 'source-2', shift: -760 },
           },
         },
         { type: 'chooseTake', take: 'take-6' },

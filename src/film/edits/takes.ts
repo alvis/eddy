@@ -161,14 +161,11 @@ function addScreen(
   }
 
   const { source, shift } = take.screen;
-  // nothing of the screen exists before its recording began
+  // nothing of the screen exists before its recording began, but its last
+  // picture stays, as a screen without movement is only recorded once
   const at = Math.max(clip.in, -shift);
-  const { frames = clip.out + shift } = film.sources.find(
-    ({ id }) => id === source,
-  )!;
-  const length = Math.min(clip.out - at, frames - at - shift);
 
-  return length > 0
+  return at < clip.out
     ? addPiece(film, {
         type: 'addPiece',
         piece: {
@@ -177,7 +174,7 @@ function addScreen(
           clip: clip.id,
           at,
           in: at + shift,
-          length,
+          length: clip.out - at,
           place: old?.place ?? 'bubble',
         },
       })
