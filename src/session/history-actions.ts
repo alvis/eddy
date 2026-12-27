@@ -40,9 +40,9 @@ export function createHistoryActions(tools: StoreTools): HistoryActions {
       if (last) {
         change(
           recordStep(history, applyEdits(history.film, edits), {
-            label: describeEdit(history.film, last),
-            author: 'you',
-            ...step,
+            // an edit may be about something that the edits before it add
+            label: step?.label ?? describeEdit(history.film, last),
+            author: step?.author ?? 'you',
           }),
         );
       }

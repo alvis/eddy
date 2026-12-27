@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { applyEdits, layoutFilm } from '#film';
 
-import { crossPictures } from '../../../src/features/editing/playback/looks';
-import { planPlayback } from '../../../src/features/editing/playback/plan';
+import { crossPictures } from '../../src/playback/looks';
+import { planPlayback } from '../../src/playback/plan';
 
-import { film } from '../../film/fixtures';
+import { film } from '../film/fixtures';
 
 import type { Edit, NewPiece } from '#film';
 
-import type { Deck } from '../../../src/features/editing/playback/plan';
+import type { Deck } from '../../src/playback/plan';
 
 const whole = { x: 0, y: 0, width: 1920, height: 1080 };
 

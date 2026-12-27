@@ -10,6 +10,7 @@ import {
   safeStorage,
   session,
   shell,
+  systemPreferences,
 } from 'electron';
 
 import { CALL_NAMES, getChannel, MEDIA_SCHEME } from '#bridge';
@@ -20,6 +21,7 @@ import createWordWorker from '../listening/word-worker?nodeWorker';
 import { Accounts } from './accounts';
 import { getConfigPath, readConfig } from './config';
 import { respondWithPreview } from './media-response';
+import { captureScreens } from './screens';
 import { createStudio } from './studio';
 
 import type { StudioParams } from './studio';
@@ -33,6 +35,9 @@ const WINDOW_SIZE = {
 
 /** folders of tools that apps started from the Finder do not see */
 const MAC_TOOL_PATHS = ['/opt/homebrew/bin', '/usr/local/bin'];
+
+/** what a page may ask for: devices, screens, and a display that stays on */
+const PERMISSIONS = new Set(['media', 'display-capture', 'screen-wake-lock']);
 
 /** opens the window of the app */
 async function openWindow(): Promise<void> {
@@ -94,15 +99,22 @@ async function connectWindow(): Promise<void> {
       },
     }),
     platform: process.platform,
-    chooseFootage: async () => {
-      const { filePaths } = await dialog.showOpenDialog({
-        properties: ['openFile', 'multiSelections'],
-      });
+    system: {
+      chooseFootage: async () => {
+        const { filePaths } = await dialog.showOpenDialog({
+          properties: ['openFile', 'multiSelections'],
+        });
 
-      return filePaths;
-    },
-    showFile: async (path) => {
-      shell.showItemInFolder(path);
+        return filePaths;
+      },
+      showFile: async (path) => {
+        shell.showItemInFolder(path);
+      },
+      ...captureScreens(),
+      allowDevice: async (device) =>
+        // only a Mac asks the person, once for each app
+        process.platform !== 'darwin' ||
+        (await systemPreferences.askForMediaAccess(device)),
     },
     announce,
   });
@@ -113,6 +125,12 @@ async function connectWindow(): Promise<void> {
     );
   }
 
+  // the window records and nothing else, so everything else is refused
+  session.defaultSession.setPermissionRequestHandler(
+    (_, permission, answer) => {
+      answer(PERMISSIONS.has(permission));
+    },
+  );
   // its dictionaries would be downloaded from another company
   session.defaultSession.setSpellCheckerEnabled(false);
 

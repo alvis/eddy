@@ -1,11 +1,11 @@
 import { join } from 'node:path';
 
 import { makePreview, readFootage } from '#media';
-import { exportFilm } from '#render';
 
-import { getEncoderArgs } from './config';
+import { createExporter } from './exporter';
 import { createFootageReader } from './footage-reader';
 import { FilmLibrary } from './library';
+import { RecordingDesk } from './recordings';
 import { SpendingBook } from './spending';
 
 import type { StudioApi, StudioEvents } from '#bridge';
@@ -13,6 +13,15 @@ import type { WordModel } from '#listening';
 
 import type { Accounts } from './accounts';
 import type { Config } from './config';
+
+/** folder beside the film for what is recorded in the app */
+const RECORDINGS = 'Recordings';
+
+/** calls that only the system can answer */
+type SystemCalls = Pick<
+  StudioApi,
+  'allowDevice' | 'chooseFootage' | 'chooseScreen' | 'listScreens' | 'showFile'
+>;
 
 /** what the desktop side needs from the computer */
 export interface StudioParams {
@@ -26,8 +35,7 @@ export interface StudioParams {
   /** keys of the services */
   accounts: Accounts;
   platform: NodeJS.Platform;
-  chooseFootage: StudioApi['chooseFootage'];
-  showFile: StudioApi['showFile'];
+  system: SystemCalls;
   /** sends news to the window */
   announce: <Name extends keyof StudioEvents>(
     name: Name,
@@ -41,9 +49,10 @@ export interface StudioParams {
  * @returns calls of the window
  */
 export function createStudio(params: StudioParams): StudioApi {
-  const { config, directory, previews, platform, accounts, announce } = params;
+  const { config, directory, previews, accounts, system, announce } = params;
   const { ffmpeg, ffprobe } = config.tools;
   const library = new FilmLibrary({ directory: config.files.films });
+  const recordings = new RecordingDesk({ ffmpeg });
   const spending = new SpendingBook({
     path: join(directory, 'spending.json'),
     limit: config.spending.monthly,
@@ -51,15 +60,13 @@ export function createStudio(params: StudioParams): StudioApi {
       announce('spending', sum);
     },
   });
-  let running = new AbortController();
 
   return {
+    ...system,
     listFilms: async () => library.list(),
     createFilm: async (name) => library.create(name),
     openFilm: async (id) => library.open(id),
     saveFilm: async (id, film) => library.save(id, film),
-    chooseFootage: params.chooseFootage,
-    showFile: params.showFile,
     readFootage: async (path, rate) => readFootage(path, { ffprobe, rate }),
     preparePreview: async (footage, rate) =>
       makePreview(footage, {
@@ -70,26 +77,13 @@ export function createStudio(params: StudioParams): StudioApi {
           announce('previewProgress', { key: footage.key, share });
         },
       }),
-    exportFilm: async (id, film) => {
-      const target = library.getExportPath(id, film.name);
-
-      running = new AbortController();
-      await exportFilm(film, target, {
-        ffmpeg,
-        encoder: getEncoderArgs(config.export.encoder, platform),
-        loudness: config.export.loudness,
-        parallel: config.export.parallel,
-        signal: running.signal,
-        onProgress: (share) => {
-          announce('exportProgress', { share });
-        },
-      });
-
-      return target;
-    },
-    cancelExport: async () => {
-      running.abort();
-    },
+    ...createExporter({ ...params, library }),
+    startRecording: async (film, recording) =>
+      recordings.start(library.getPath(film, RECORDINGS), recording),
+    writeRecording: async (id, part) => recordings.write(id, part),
+    finishRecording: async (id) => recordings.finish(id),
+    rescueRecordings: async (film) =>
+      recordings.rescue(library.getPath(film, RECORDINGS)),
     listAccounts: async () => accounts.list(),
     connectAccount: async (service, key) => accounts.connect(service, key),
     disconnectAccount: async (service) => accounts.disconnect(service),

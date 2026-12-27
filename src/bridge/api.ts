@@ -39,6 +39,19 @@ export interface Spending {
   limit: number;
 }
 
+/** what a recording is called and what it holds */
+export interface NewRecording {
+  /** name of the file, without its end */
+  name: string;
+  kind: 'audio' | 'video';
+}
+
+/** screen or window that can be recorded */
+export interface ScreenChoice {
+  id: string;
+  name: string;
+}
+
 /** news from the desktop side while something takes time */
 export interface StudioEvents {
   transcribeProgress: { key: string; share: number };
@@ -63,6 +76,20 @@ export interface StudioApi {
   /** exports to the folder of the film and returns the finished file */
   exportFilm: (id: string, film: Film) => Promise<string>;
   cancelExport: () => Promise<void>;
+  /** asks the person to allow a device, where the system wants that */
+  allowDevice: (device: 'camera' | 'microphone') => Promise<boolean>;
+  /** lists screens and windows, without those of this app */
+  listScreens: () => Promise<ScreenChoice[]>;
+  /** decides what the next recording of a screen shows */
+  chooseScreen: (id: string) => Promise<void>;
+  /** opens a file in the folder of the film and returns its id */
+  startRecording: (film: string, recording: NewRecording) => Promise<string>;
+  /** adds the next part, which is on the disk when the promise is kept */
+  writeRecording: (id: string, part: Uint8Array) => Promise<void>;
+  /** turns the parts into a file every editor reads and returns its path */
+  finishRecording: (id: string) => Promise<string>;
+  /** finishes what was cut off by a crash and returns the files */
+  rescueRecordings: (film: string) => Promise<string[]>;
   /** shows a file in its folder */
   showFile: (path: string) => Promise<void>;
   listAccounts: () => Promise<Account[]>;

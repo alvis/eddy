@@ -26,10 +26,11 @@ export function createSessionStore(
   opened: OpenedFilm,
   bridge: StudioBridge,
 ): SessionStore {
-  return createStore((set, get) => {
+  return createStore((set, get, { subscribe }) => {
     const tools: StoreTools = {
       set,
       get,
+      subscribe,
       bridge,
       notify: (reason) => {
         set({ notice: getReason(reason) });

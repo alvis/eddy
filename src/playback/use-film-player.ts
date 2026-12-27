@@ -4,8 +4,8 @@ import { toSeconds } from '#film';
 
 import { getLayout, selectFilm, useSessionStore } from '#session';
 
-import { planPlayback } from '../playback/plan';
-import { FilmPlayer } from '../playback/player';
+import { planPlayback } from './plan';
+import { FilmPlayer } from './player';
 
 import type { RefObject } from 'react';
 
@@ -67,7 +67,7 @@ function runClock(store: SessionStore): () => void {
 
   const tick = (time: number): void => {
     const state = store.getState();
-    const { frame, isPlaying, seek, setPlaying } = state;
+    const { frame, isPlaying, stopAt, seek, setPlaying } = state;
     const film = selectFilm(state);
 
     request = requestAnimationFrame(tick);
@@ -92,9 +92,11 @@ function runClock(store: SessionStore): () => void {
       return;
     }
 
-    seek(last);
+    const end = stopAt ?? getLayout(film).frames;
 
-    if (last >= getLayout(film).frames) {
+    seek(Math.min(last, end));
+
+    if (last >= end) {
       setPlaying(false);
     }
   };

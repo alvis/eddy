@@ -1,7 +1,7 @@
 import type { StoreApi } from 'zustand/vanilla';
 
 import type { StudioBridge } from '#bridge';
-import type { Edit, Film, History, Step } from '#film';
+import type { Edit, Film, History, Span, Step } from '#film';
 
 /** thing in the timeline that the bench shows */
 export interface Selection {
@@ -34,6 +34,8 @@ export interface SessionState {
   /** position of the playhead */
   frame: number;
   isPlaying: boolean;
+  /** where playing stops, the end of the film when it is not set */
+  stopAt?: number;
   selection?: Selection;
   /** pixels for one second of the timeline */
   scale: number;
@@ -67,6 +69,8 @@ export interface ViewActions {
   /** moves the playhead */
   seek: (frame: number) => void;
   setPlaying: (isPlaying: boolean) => void;
+  /** plays a part of the film, until it ends or the person stops it */
+  playSpan: (span: Span) => Promise<void>;
   select: (selection?: Selection) => void;
   setScale: (scale: number) => void;
   dismissNotice: () => void;
@@ -110,6 +114,7 @@ export type SessionStore = StoreApi<SessionActions & SessionState>;
 export interface StoreTools {
   get: SessionStore['getState'];
   set: SessionStore['setState'];
+  subscribe: SessionStore['subscribe'];
   bridge: StudioBridge;
   /** tells the person what went wrong */
   notify: (reason: unknown) => void;

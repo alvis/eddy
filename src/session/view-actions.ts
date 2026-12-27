@@ -12,7 +12,7 @@ export const SCALE_LIMITS = { min: 1, max: 240 };
  * @returns actions of the store
  */
 export function createViewActions(tools: StoreTools): ViewActions {
-  const { get, set } = tools;
+  const { get, set, subscribe } = tools;
   const countFrames = (): number => getLayout(selectFilm(get())).frames;
 
   return {
@@ -29,8 +29,30 @@ export function createViewActions(tools: StoreTools): ViewActions {
 
       set({
         isPlaying: isPlaying && frames > 0,
+        stopAt: undefined,
         // starts over at the end of the film
         frame: isPlaying && frame >= frames ? 0 : frame,
+      });
+    },
+    playSpan: async ({ start, end }) => {
+      get().seek(start);
+
+      const { frame } = get();
+
+      if (end <= frame) {
+        return;
+      }
+
+      set({ isPlaying: true, stopAt: end });
+      await new Promise<void>((resolve) => {
+        const stop = subscribe(({ isPlaying }) => {
+          if (isPlaying) {
+            return;
+          }
+
+          stop();
+          resolve();
+        });
       });
     },
     select: (selection) => {

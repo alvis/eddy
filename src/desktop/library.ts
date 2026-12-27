@@ -1,18 +1,16 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { createFilm, filmSchema, layoutFilm, toSeconds } from '#film';
 
+import { findFreePath } from './free-path';
 import { writeJson } from './json-file';
 
 import type { FilmSummary, OpenedFilm } from '#bridge';
 import type { Film } from '#film';
 
 const FILM_FILE = 'film.json';
-
-/** characters that file systems or addresses do not take */
-const UNSAFE = /[/\\:*?"<>|\p{Cc}\s]+/gu;
 
 /** films saved in one folder, each in a folder of its own */
 export class FilmLibrary {
@@ -50,7 +48,7 @@ export class FilmLibrary {
    * @returns empty film
    */
   public async create(name: string): Promise<OpenedFilm> {
-    const id = this.#findFreeName('', cleanName(name));
+    const id = basename(findFreePath(this.#directory, name));
     const film = createFilm(name);
 
     await mkdir(this.getPath(id), { recursive: true });
@@ -86,9 +84,7 @@ export class FilmLibrary {
    * @returns path of a file that does not exist
    */
   public getExportPath(id: string, name: string): string {
-    const file = this.#findFreeName(id, cleanName(name), '.mp4');
-
-    return this.getPath(id, file);
+    return findFreePath(this.getPath(id), name, { extension: '.mp4' });
   }
 
   /**
@@ -118,32 +114,4 @@ export class FilmLibrary {
       cover: clips.at(0)?.source.key,
     };
   }
-
-  /**
-   * adds a number to a name until it is free
-   * @param folder folder to look in
-   * @param name wanted name
-   * @param extension end of the file name
-   * @returns free name such as `Launch 2`
-   */
-  #findFreeName(folder: string, name: string, extension = ''): string {
-    const getName = (count: number): string =>
-      `${[name, ...(count > 1 ? [count] : [])].join(' ')}${extension}`;
-    let count = 1;
-
-    while (existsSync(this.getPath(folder, getName(count)))) {
-      count++;
-    }
-
-    return getName(count);
-  }
-}
-
-/**
- * turns a title into a name that every file system takes
- * @param title title of a film
- * @returns name for a folder or a file
- */
-function cleanName(title: string): string {
-  return title.replaceAll(UNSAFE, ' ').trim() || 'Film';
 }
