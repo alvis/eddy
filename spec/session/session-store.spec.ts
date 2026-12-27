@@ -47,6 +47,10 @@ const bridge = {
     dollars: 0,
     limit: 20,
   })),
+  openTranscript: vi.fn<StudioBridge['openTranscript']>(async () => undefined),
+  transcribe: vi.fn<StudioBridge['transcribe']>(),
+  cancelTranscribe: vi.fn<StudioBridge['cancelTranscribe']>(async () => {}),
+  askAboutFootage: vi.fn<StudioBridge['askAboutFootage']>(),
   getDroppedPath: vi.fn<StudioBridge['getDroppedPath']>(),
   subscribe: (name, listener) => {
     listeners.set(name, listener);

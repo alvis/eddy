@@ -15,10 +15,15 @@ import {
 } from '../../src/desktop/config';
 import { respondWithPreview } from '../../src/desktop/media-response';
 import { createStudio } from '../../src/desktop/studio';
-import { fakeServices } from '../services/fake-service';
-
+import { TranscriptStore } from '../../src/desktop/transcripts';
+import {
+  ANSWER_DOLLARS,
+  answerAsOpenAI,
+  fakeServices,
+} from '../services/fake-service';
 
 import type { StudioParams } from '../../src/desktop/studio';
+import type { FakeRequest } from '../services/fake-service';
 
 const footage = inject('footage');
 const directory = await mkdtemp(join(tmpdir(), 'eddy-studio-'));
@@ -45,6 +50,7 @@ const params = {
       decrypt: async (secret) => secret.toString(),
     },
   }),
+  wordModel: { prepare: async () => false, hear: vi.fn() },
   platform: 'linux',
   chooseFootage: async () => [],
   showFile: async () => {},
@@ -192,6 +198,125 @@ describe('fn:createStudio', () => {
 
     await studio.cancelExport();
     await outcome;
+  });
+});
+
+describe('footage reader', () => {
+  const listContent = (
+    requests: FakeRequest[],
+  ): Array<{ type: string; text?: string }> =>
+    requests[0]!.body.input[0].content;
+
+  const words = 'A little test. ';
+  const answer = {
+    language: 'en',
+    parts: [0, 1, 2].map((part) => ({ part, text: part === 0 ? words : '' })),
+    scenes: [],
+  };
+
+  it('should write down a recording once, and count its price', async () => {
+    const requests = await fakeServices(() => ({
+      json: answerAsOpenAI(answer),
+    }));
+    const source = await studio.readFootage(join(footage, 'voice.wav'), rate);
+
+    expect(await studio.openTranscript(source.key)).toBeUndefined();
+
+    const transcript = await studio.transcribe(source, { rate, script: '' });
+
+    expect(transcript.timing).toBe('estimated');
+    expect(transcript.words.map(({ shown }) => shown).join('')).toBe(words);
+    expect(await studio.openTranscript(source.key)).toEqual(transcript);
+    expect(await studio.readSpending()).toMatchObject({
+      dollars: ANSWER_DOLLARS,
+    });
+    expect(params.announce).toHaveBeenCalledWith('transcribeProgress', {
+      key: source.key,
+      share: 0.9,
+    });
+
+    // only the time of the words is looked for again
+    const again = await studio.transcribe(source, { rate, script: '' });
+
+    expect(again).toEqual(transcript);
+    expect(requests).toHaveLength(1);
+  });
+
+  it('should look at a picture', async () => {
+    const seen = [{ start: 0, end: 1, seen: 'A white wall.' }];
+    const requests = await fakeServices(() => ({
+      json: answerAsOpenAI({ language: '', parts: [], scenes: seen }),
+    }));
+    const source = await studio.readFootage(join(footage, 'still.png'), rate);
+    const transcript = await studio.transcribe(source, { rate, script: '' });
+
+    expect(transcript).toEqual({
+      version: 1,
+      timing: 'exact',
+      words: [],
+      scenes: seen,
+    });
+    expect(listContent(requests).map(({ type }) => type)).toEqual([
+      'input_text',
+      'input_image',
+    ]);
+  });
+
+  it('should stop and keep what was paid for', async () => {
+    const requests = await fakeServices(() => ({ isEndless: true }));
+    const source = await studio.readFootage(join(footage, 'talk.mp4'), rate);
+    const reading = studio.transcribe(source, { rate, script: '' });
+    const outcome = expect(reading).rejects.toThrow('abort');
+
+    await vi.waitFor(() => {
+      expect(requests).toHaveLength(1);
+    });
+    await studio.cancelTranscribe(source.key);
+    await studio.cancelTranscribe('unknown');
+    await outcome;
+  });
+
+  it('should ask about a part of a recording', async () => {
+    const requests = await fakeServices(() => ({
+      json: answerAsOpenAI('It is white.'),
+    }));
+    const before = await studio.readSpending();
+    const source = await studio.readFootage(join(footage, 'talk.mp4'), rate);
+
+    expect(
+      await studio.askAboutFootage(source, {
+        question: 'Which color is it?',
+        start: 2,
+        end: 5,
+      }),
+    ).toBe('It is white.');
+    expect(listContent(requests).at(-1)?.text).toBe(
+      'Question: Which color is it?',
+    );
+
+    const after = await studio.readSpending();
+
+    expect(after.dollars - before.dollars).toBeCloseTo(ANSWER_DOLLARS);
+  });
+
+  it('should ask nothing once the month is paid up', async () => {
+    const poor = createStudio({
+      ...params,
+      config: { ...config, spending: { monthly: 0 } },
+    });
+    const source = await studio.readFootage(join(footage, 'talk.mp4'), rate);
+
+    await expect(poor.transcribe(source, { rate, script: '' })).rejects.toThrow(
+      'month',
+    );
+  });
+});
+
+describe('cl:TranscriptStore', () => {
+  it('should only open files that belong to footage', async () => {
+    const store = new TranscriptStore(join(directory, 'transcripts'));
+
+    await expect(store.open('../accounts')).rejects.toThrow('fingerprint');
   });
 });
 

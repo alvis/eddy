@@ -20,6 +20,10 @@ const drawCode = (level: number): string =>
 // one short beep at the start of every second
 const BEEP = "aevalsrc='if(lt(mod(t,1),0.02),0.5*sin(2*PI*1000*t),0)':s=48000";
 
+/** sound that is loud for eight seconds and quiet for two, like sentences */
+export const VOICE =
+  "aevalsrc='if(lt(mod(t,10),8),0.5*sin(600*PI*t),0)':s=16000";
+
 /**
  * generates footage whose frames and seconds can be told apart
  * @param project test project that receives the directory
@@ -69,6 +73,14 @@ export default async function setup(
       '-i',
       'sine=f=440:d=3:r=48000',
       join(directory, 'tone.wav'),
+    ]),
+    runTool('ffmpeg', [
+      '-y',
+      '-f',
+      'lavfi',
+      '-i',
+      `${VOICE}:d=28`,
+      join(directory, 'voice.wav'),
     ]),
   ]);
 

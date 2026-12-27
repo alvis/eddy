@@ -4,10 +4,12 @@ import { makePreview, readFootage } from '#media';
 import { exportFilm } from '#render';
 
 import { getEncoderArgs } from './config';
+import { createFootageReader } from './footage-reader';
 import { FilmLibrary } from './library';
 import { SpendingBook } from './spending';
 
 import type { StudioApi, StudioEvents } from '#bridge';
+import type { WordModel } from '#listening';
 
 import type { Accounts } from './accounts';
 import type { Config } from './config';
@@ -19,6 +21,8 @@ export interface StudioParams {
   directory: string;
   /** folder for preview files */
   previews: string;
+  /** hears where words begin and end */
+  wordModel: Pick<WordModel, 'hear' | 'prepare'>;
   /** keys of the services */
   accounts: Accounts;
   platform: NodeJS.Platform;
@@ -90,5 +94,6 @@ export function createStudio(params: StudioParams): StudioApi {
     connectAccount: async (service, key) => accounts.connect(service, key),
     disconnectAccount: async (service) => accounts.disconnect(service),
     readSpending: async () => spending.read(),
+    ...createFootageReader({ ...params, spending }),
   };
 }
