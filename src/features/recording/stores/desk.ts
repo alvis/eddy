@@ -133,12 +133,15 @@ export class Desk {
       return;
     }
 
+    const { id, name } = choice;
+
+    set({ screen: { name } });
+
     try {
-      await bridge.chooseScreen(choice.id);
-      set({
-        screen: { name: choice.name, stream: await capture.openScreen() },
-      });
+      await bridge.chooseScreen(id);
+      set({ screen: { name, stream: await capture.openScreen() } });
     } catch {
+      set({ screen: undefined });
       notify(SCREEN_PROBLEM);
     }
   }

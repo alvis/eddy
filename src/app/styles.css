@@ -88,6 +88,16 @@
   }
 }
 
+/* rows that come and go fade instead of being cut through */
+@utility prompter-edges {
+  mask-image: linear-gradient(
+    transparent,
+    #000 0.15em,
+    #000 calc(100% - 0.15em),
+    transparent
+  );
+}
+
 /* narrow enough to leave the layers their room */
 * {
   scrollbar-width: thin;

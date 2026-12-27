@@ -17,7 +17,8 @@ export type Phase =
 /** screen that is recorded together with the face */
 export interface RecordedScreen {
   name: string;
-  stream: MediaStream;
+  /** what it shows, absent while it is being opened */
+  stream?: MediaStream;
 }
 
 /** recording desk as the window shows it */
@@ -95,3 +96,14 @@ export type RecordingActions = DeskActions & ReadingActions;
 
 /** store of the recording desk */
 export type RecordingStore = StoreApi<RecordingActions & RecordingState>;
+
+/**
+ * tells whether a screen was chosen that cannot be recorded yet
+ * @param state state of the desk
+ * @returns whether it is still being opened
+ */
+export function isScreenLate(state: Pick<RecordingState, 'screen'>): boolean {
+  const { screen } = state;
+
+  return screen !== undefined && !screen.stream;
+}

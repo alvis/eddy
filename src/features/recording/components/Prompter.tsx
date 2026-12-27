@@ -62,8 +62,8 @@ export const Prompter: FC<PrompterProps> = ({
       ref={hostRef}
       aria-label="Text to read"
       className="
-        relative max-w-[15em] overflow-hidden text-center font-script
-        text-balance select-none
+        relative max-w-[15em] overflow-hidden prompter-edges text-center
+        font-script text-balance select-none
       "
       role="group"
       style={{

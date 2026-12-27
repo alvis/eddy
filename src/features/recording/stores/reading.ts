@@ -6,6 +6,7 @@ import { findContext, findLead } from '../review/neighbors';
 import { reviewTake } from '../review/review-take';
 
 import { Ear } from './ear';
+import { isScreenLate } from './state';
 
 import type { Film, Line } from '#film';
 
@@ -68,7 +69,11 @@ export class Reading {
     const { get, set, capture, reader } = this.#tools;
     const { phase, stream, settings } = get();
 
-    if (!stream || (phase !== 'idle' && phase !== 'review')) {
+    if (
+      !stream ||
+      isScreenLate(get()) ||
+      (phase !== 'idle' && phase !== 'review')
+    ) {
       return;
     }
 
@@ -350,7 +355,7 @@ export class Reading {
       kind: settings.kind === 'voice' ? 'audio' : 'video',
     } as const;
 
-    return screen
+    return screen?.stream
       ? [
           recorded,
           {

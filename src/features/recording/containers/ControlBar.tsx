@@ -4,6 +4,7 @@ import { Meter } from '../components/Meter';
 import { RecordButton } from '../components/RecordButton';
 import { findLine } from '../prompter/script';
 import { findLead } from '../review/neighbors';
+import { isScreenLate } from '../stores/state';
 import { useRecording, useRecordingStore } from '../stores/use-recording';
 
 import type { ComponentPropsWithoutRef, FC } from 'react';
@@ -53,7 +54,9 @@ export const ControlBar: FC<ControlBarProps> = (props) => {
   const moments = useRecording((state) => state.moments);
   const verdict = useRecording((state) => state.verdict);
   const seconds = useRecording((state) => state.seconds);
-  const hasStream = useRecording(({ stream }) => stream !== undefined);
+  const isReady = useRecording(
+    (state) => state.stream !== undefined && !isScreenLate(state),
+  );
   const { press } = useRecordingStore().getState();
   const isTalk = settings.kind === 'talk';
 
@@ -66,7 +69,7 @@ export const ControlBar: FC<ControlBarProps> = (props) => {
       {...props}>
       <Meter loudness={moments.at(-1) ?? SILENCE} verdict={verdict} />
       <RecordButton
-        disabled={!hasStream || phase === 'save'}
+        disabled={!isReady || phase === 'save'}
         isRecording={!isTalk}
         isRunning={RUNNING.has(phase)}
         label={isTalk && phase === 'idle' ? 'Start the text' : LABELS[phase]}
