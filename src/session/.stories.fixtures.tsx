@@ -136,6 +136,13 @@ export function createBridge(calls: Partial<StudioBridge> = {}): StudioBridge {
     exportFilm: fn(async () => '/films/Slot launch film.mp4'),
     cancelExport: fn(),
     showFile: fn(),
+    listAccounts: fn(async () => [
+      { service: 'openai' as const, isConnected: true },
+      { service: 'claude' as const, isConnected: true },
+    ]),
+    connectAccount: fn(),
+    disconnectAccount: fn(),
+    readSpending: fn(async () => ({ dollars: 1.84, limit: 20 })),
     getDroppedPath: ({ name }) => `/dropped/${name}`,
     subscribe: () => fn(),
     ...calls,

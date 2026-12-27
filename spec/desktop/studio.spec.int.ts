@@ -7,6 +7,7 @@ import { describe, expect, inject, it, vi } from 'vitest';
 
 import { applyEdit, applyEdits } from '#film';
 
+import { Accounts } from '../../src/desktop/accounts';
 import {
   getConfigPath,
   getEncoderArgs,
@@ -14,6 +15,8 @@ import {
 } from '../../src/desktop/config';
 import { respondWithPreview } from '../../src/desktop/media-response';
 import { createStudio } from '../../src/desktop/studio';
+import { fakeServices } from '../services/fake-service';
+
 
 import type { StudioParams } from '../../src/desktop/studio';
 
@@ -32,7 +35,16 @@ const rate = { num: 30, den: 1 };
 
 const params = {
   config,
+  directory,
   previews,
+  accounts: new Accounts({
+    path: join(directory, 'accounts.json'),
+    environment: { OPENAI_API_KEY: 'from outside' },
+    vault: {
+      encrypt: async (text) => Buffer.from(text),
+      decrypt: async (secret) => secret.toString(),
+    },
+  }),
   platform: 'linux',
   chooseFootage: async () => [],
   showFile: async () => {},
@@ -46,6 +58,12 @@ describe('fn:readConfig', () => {
     expect(await readConfig(join(directory, 'missing.toml'))).toEqual({
       files: { films: join(homedir(), 'Movies/Eddy') },
       tools: { ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' },
+      models: {
+        footage: 'gpt-6.3-astra',
+        eddy: 'claude-opus-5-6',
+        effort: 'medium',
+      },
+      spending: { monthly: 20 },
       export: { encoder: 'auto', loudness: -14, parallel: 2 },
     });
     expect(config.export.encoder).toBe('software');
@@ -140,6 +158,25 @@ describe('fn:createStudio', () => {
     expect(params.announce).toHaveBeenCalledWith('exportProgress', {
       share: 1,
     });
+  });
+
+  it('should connect a service and let it go', async () => {
+    await fakeServices(() => ({ json: { data: [] } }));
+
+    await studio.connectAccount('claude', 'secret');
+
+    expect(await studio.listAccounts()).toEqual([
+      { service: 'openai', isConnected: true },
+      { service: 'claude', isConnected: true },
+    ]);
+
+    await studio.disconnectAccount('claude');
+
+    expect(await studio.listAccounts()).toContainEqual({
+      service: 'claude',
+      isConnected: false,
+    });
+    expect(await studio.readSpending()).toEqual({ dollars: 0, limit: 20 });
   });
 
   it('should stop an export', async () => {

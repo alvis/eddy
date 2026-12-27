@@ -12,6 +12,10 @@ const CALLS = {
   exportFilm: true,
   cancelExport: true,
   showFile: true,
+  listAccounts: true,
+  connectAccount: true,
+  disconnectAccount: true,
+  readSpending: true,
 } satisfies Record<keyof StudioApi, true>;
 
 /** names of all calls */

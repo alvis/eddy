@@ -40,6 +40,13 @@ const bridge = {
   exportFilm: vi.fn<StudioBridge['exportFilm']>(async () => '/film.mp4'),
   cancelExport: vi.fn<StudioBridge['cancelExport']>(async () => {}),
   showFile: vi.fn<StudioBridge['showFile']>(),
+  listAccounts: vi.fn<StudioBridge['listAccounts']>(async () => []),
+  connectAccount: vi.fn<StudioBridge['connectAccount']>(async () => {}),
+  disconnectAccount: vi.fn<StudioBridge['disconnectAccount']>(async () => {}),
+  readSpending: vi.fn<StudioBridge['readSpending']>(async () => ({
+    dollars: 0,
+    limit: 20,
+  })),
   getDroppedPath: vi.fn<StudioBridge['getDroppedPath']>(),
   subscribe: (name, listener) => {
     listeners.set(name, listener);

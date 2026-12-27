@@ -1,18 +1,26 @@
+import { join } from 'node:path';
+
 import { makePreview, readFootage } from '#media';
 import { exportFilm } from '#render';
 
 import { getEncoderArgs } from './config';
 import { FilmLibrary } from './library';
+import { SpendingBook } from './spending';
 
 import type { StudioApi, StudioEvents } from '#bridge';
 
+import type { Accounts } from './accounts';
 import type { Config } from './config';
 
 /** what the desktop side needs from the computer */
 export interface StudioParams {
   config: Config;
+  /** folder the app keeps its own files in */
+  directory: string;
   /** folder for preview files */
   previews: string;
+  /** keys of the services */
+  accounts: Accounts;
   platform: NodeJS.Platform;
   chooseFootage: StudioApi['chooseFootage'];
   showFile: StudioApi['showFile'];
@@ -29,9 +37,16 @@ export interface StudioParams {
  * @returns calls of the window
  */
 export function createStudio(params: StudioParams): StudioApi {
-  const { config, previews, platform, announce } = params;
+  const { config, directory, previews, platform, accounts, announce } = params;
   const { ffmpeg, ffprobe } = config.tools;
   const library = new FilmLibrary({ directory: config.files.films });
+  const spending = new SpendingBook({
+    path: join(directory, 'spending.json'),
+    limit: config.spending.monthly,
+    onChange: (sum) => {
+      announce('spending', sum);
+    },
+  });
   let running = new AbortController();
 
   return {
@@ -71,5 +86,9 @@ export function createStudio(params: StudioParams): StudioApi {
     cancelExport: async () => {
       running.abort();
     },
+    listAccounts: async () => accounts.list(),
+    connectAccount: async (service, key) => accounts.connect(service, key),
+    disconnectAccount: async (service) => accounts.disconnect(service),
+    readSpending: async () => spending.read(),
   };
 }

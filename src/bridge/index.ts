@@ -7,9 +7,12 @@ export {
 export { LEVEL_MAX, PREVIEW_FILES, STRIP_COLUMNS } from './preview-files';
 
 export type {
+  Account,
   FilmSummary,
   Footage,
   OpenedFilm,
+  Service,
+  Spending,
   StudioApi,
   StudioBridge,
   StudioEvents,

@@ -22,8 +22,25 @@ export interface OpenedFilm {
   film: Film;
 }
 
+/** company whose models Eddy uses, paid with a key of the person */
+export type Service = 'claude' | 'openai';
+
+/** whether a service can be used */
+export interface Account {
+  service: Service;
+  isConnected: boolean;
+}
+
+/** what the services cost in this month, in dollars */
+export interface Spending {
+  dollars: number;
+  /** most that may be spent */
+  limit: number;
+}
+
 /** news from the desktop side while something takes time */
 export interface StudioEvents {
+  spending: Spending;
   previewProgress: { key: string; share: number };
   exportProgress: { share: number };
 }
@@ -44,6 +61,11 @@ export interface StudioApi {
   cancelExport: () => Promise<void>;
   /** shows a file in its folder */
   showFile: (path: string) => Promise<void>;
+  listAccounts: () => Promise<Account[]>;
+  /** checks a key with its service and keeps it on this computer */
+  connectAccount: (service: Service, key: string) => Promise<void>;
+  disconnectAccount: (service: Service) => Promise<void>;
+  readSpending: () => Promise<Spending>;
 }
 
 /** api as the window sees it */

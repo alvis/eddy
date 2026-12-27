@@ -7,12 +7,14 @@ import {
   dialog,
   ipcMain,
   protocol,
+  safeStorage,
   session,
   shell,
 } from 'electron';
 
 import { CALL_NAMES, getChannel, MEDIA_SCHEME } from '#bridge';
 
+import { Accounts } from './accounts';
 import { getConfigPath, readConfig } from './config';
 import { respondWithPreview } from './media-response';
 import { createStudio } from './studio';
@@ -53,10 +55,21 @@ async function openWindow(): Promise<void> {
 
 /** connects the calls of the window */
 async function connectWindow(): Promise<void> {
-  const previews = join(app.getPath('userData'), 'previews');
+  const directory = app.getPath('userData');
+  const previews = join(directory, 'previews');
   const studio = createStudio({
-    config: await readConfig(getConfigPath(app.getPath('userData'))),
+    config: await readConfig(getConfigPath(directory)),
+    directory,
     previews,
+    accounts: new Accounts({
+      path: join(directory, 'accounts.json'),
+      environment: process.env,
+      vault: {
+        encrypt: async (text) => safeStorage.encryptStringAsync(text),
+        decrypt: async (secret) =>
+          (await safeStorage.decryptStringAsync(secret)).result,
+      },
+    }),
     platform: process.platform,
     chooseFootage: async () => {
       const { filePaths } = await dialog.showOpenDialog({
