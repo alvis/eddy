@@ -1,3 +1,4 @@
+import type { Preferences, Talk, Thought, ThoughtRequest } from '#assistant';
 import type { Film, FrameRate, Source } from '#film';
 import type { Transcript } from '#speech';
 
@@ -67,6 +68,8 @@ export interface StudioEvents {
   transcribeProgress: { key: string; share: number };
   /** download of the model that finds the time of each word */
   wordModelProgress: { share: number };
+  /** next words of the answer that Claude writes */
+  thoughtText: { text: string };
   spending: Spending;
   previewProgress: { key: string; share: number };
   exportProgress: { share: number };
@@ -125,6 +128,15 @@ export interface StudioApi {
     footage: Footage,
     request: { question: string; start: number; end: number },
   ) => Promise<string>;
+  /** asks Claude for the next step of a conversation */
+  think: (request: ThoughtRequest) => Promise<Thought>;
+  cancelThink: () => Promise<void>;
+  /** finds the conversation about a film */
+  openTalk: (film: string) => Promise<Talk | undefined>;
+  saveTalk: (film: string, talk: Talk) => Promise<void>;
+  /** finds what the person decided for every film */
+  readPreferences: () => Promise<Preferences>;
+  savePreferences: (preferences: Preferences) => Promise<void>;
 }
 
 /** api as the window sees it */

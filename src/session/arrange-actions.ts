@@ -1,10 +1,9 @@
-import { findPauses, findSilences, toFrames } from '#film';
+import { cutPauses, toFrames } from '#film';
 
 import { anchorAt } from './anchor';
-
 import { getLayout } from './layouts';
 
-import type { Edit, Film, Source, SourceRange } from '#film';
+import type { Edit, Film, Source } from '#film';
 
 import type { ArrangeActions, StoreTools } from './state';
 
@@ -38,7 +37,7 @@ export function createArrangeActions(tools: StoreTools): ArrangeActions {
     },
     cutPauses: () => {
       const { history, levels } = get();
-      const edits = findCuts(history.film, levels);
+      const edits = cutPauses(history.film, levels);
       const count = edits.reduce((sum, { ranges }) => sum + ranges.length, 0);
 
       if (count === 0) {
@@ -102,31 +101,4 @@ function createPiece(
         },
       ]
     : [];
-}
-
-/**
- * finds the pauses that the main lane still shows
- * @param film film to look at
- * @param levels loudness of its sources
- * @returns one edit for each recording that has pauses
- */
-function findCuts(
-  film: Film,
-  levels: Record<string, Uint8Array>,
-): Array<{ type: 'cutRanges'; source: string; ranges: SourceRange[] }> {
-  return film.sources
-    .map((source) => {
-      const clips = film.clips.filter((clip) => clip.source === source.id);
-      const silences = findSilences(levels[source.key] ?? []);
-
-      return {
-        type: 'cutRanges' as const,
-        source: source.id,
-        ranges: findPauses(source, silences, { rate: film.rate }).filter(
-          (range) =>
-            clips.some((clip) => range.in < clip.out && range.out > clip.in),
-        ),
-      };
-    })
-    .filter(({ ranges }) => ranges.length > 0);
 }

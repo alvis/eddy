@@ -2,6 +2,7 @@ import { join } from 'node:path';
 
 import { makePreview, readFootage } from '#media';
 
+import { createAssistant } from './assistant';
 import { createExporter } from './exporter';
 import { createFootageReader } from './footage-reader';
 import { FilmLibrary } from './library';
@@ -91,6 +92,7 @@ export function createStudio(params: StudioParams): StudioApi {
     disconnectAccount: async (service) => accounts.disconnect(service),
     readSpending: async () => spending.read(),
     ...createFootageReader({ ...params, spending }),
+    ...createAssistant({ ...params, spending, library }),
     ...createSpeechCalls({ ...params, spending }),
   };
 }

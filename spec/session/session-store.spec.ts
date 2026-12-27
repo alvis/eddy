@@ -62,6 +62,14 @@ const bridge = {
   transcribe: vi.fn<StudioBridge['transcribe']>(),
   cancelTranscribe: vi.fn<StudioBridge['cancelTranscribe']>(async () => {}),
   askAboutFootage: vi.fn<StudioBridge['askAboutFootage']>(),
+  think: vi.fn<StudioBridge['think']>(),
+  cancelThink: vi.fn<StudioBridge['cancelThink']>(async () => {}),
+  openTalk: vi.fn<StudioBridge['openTalk']>(async () => undefined),
+  saveTalk: vi.fn<StudioBridge['saveTalk']>(async () => {}),
+  readPreferences: vi.fn<StudioBridge['readPreferences']>(async () => ({
+    tools: {},
+  })),
+  savePreferences: vi.fn<StudioBridge['savePreferences']>(async () => {}),
   getDroppedPath: vi.fn<StudioBridge['getDroppedPath']>(),
   subscribe: (name, listener) => {
     listeners.set(name, listener);

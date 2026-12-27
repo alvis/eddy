@@ -8,6 +8,7 @@ export { getPieceLevel, isFixedTrack, isSoundTrack, mixTracks } from './mix';
 export { listScreens, viewFilm } from './moment';
 export { listLanguages } from './languages';
 export {
+  cutPauses,
   findPauses,
   findSilences,
   findSpeech,

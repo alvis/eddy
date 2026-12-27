@@ -30,6 +30,12 @@ const CALLS = {
   transcribe: true,
   cancelTranscribe: true,
   askAboutFootage: true,
+  think: true,
+  cancelThink: true,
+  openTalk: true,
+  saveTalk: true,
+  readPreferences: true,
+  savePreferences: true,
 } satisfies Record<keyof StudioApi, true>;
 
 /** names of all calls */
