@@ -47,6 +47,7 @@ export const Segments: FC<SegmentsProps> = ({
           whitespace-nowrap text-dim
           hover:text-ink
           aria-pressed:bg-ink aria-pressed:text-ground
+          aria-pressed:hover:text-ground
         "
         type="button"
         onClick={() => {
