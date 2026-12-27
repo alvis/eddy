@@ -74,12 +74,18 @@ export const TopBar: FC<TopBarProps> = ({ onLeave, ...headerProps }) => {
           <button
             key={value}
             aria-current={value === workspace ? 'page' : undefined}
-            className="
-              h-[28px] rounded-[6px] px-3 font-semibold text-dim
-              hover:enabled:text-ink
+            className={`
+              h-[28px] rounded-[6px] px-3 font-semibold
               disabled:opacity-45
-              aria-[current=page]:bg-ink aria-[current=page]:text-ground
-            "
+              ${
+                value === workspace
+                  ? 'bg-ink text-ground'
+                  : `
+                    text-dim
+                    hover:enabled:text-ink
+                  `
+              }
+            `}
             disabled={!render}
             title={render ? undefined : `${label} comes next`}
             type="button"

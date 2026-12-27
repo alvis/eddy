@@ -42,6 +42,24 @@ export const Default: Story = {
   },
 };
 
+export const Write: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Write' }));
+    await userEvent.type(
+      canvas.getByLabelText('Next line'),
+      'Slot finds the time.{Enter}',
+    );
+    await expect(canvas.getByLabelText('Line 1')).toHaveValue(
+      'Slot finds the time.',
+    );
+    // Eddy sits beside every screen, until the person needs the room
+    await userEvent.click(canvas.getByRole('button', { name: 'Eddy' }));
+    await expect(
+      canvas.queryByRole('complementary', { name: 'Eddy' }),
+    ).toBeNull();
+  },
+};
+
 export const Undo: Story = {
   play: async ({ canvas, userEvent }) => {
     const status = canvas.getByRole('status');

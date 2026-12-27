@@ -94,6 +94,6 @@ function describeStatus(state: SessionState): string {
   return count === 0
     ? ''
     : count === 1
-      ? '1 suggestion waits'
-      : `${count} suggestions wait`;
+      ? '1 waits for you'
+      : `${count} wait for you`;
 }

@@ -29,14 +29,14 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByText('3 suggestions wait')).toBeVisible();
+    await expect(canvas.getByText('3 wait for you')).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: 'Tools' }));
     await userEvent.click(canvas.getByRole('button', { name: 'Close' }));
     await waitFor(async () => expect(canvas.queryByRole('dialog')).toBeNull());
 
     opened.store.getState().declineSuggestion('suggestion-1');
     opened.store.getState().declineSuggestion('suggestion-2');
-    await expect(await canvas.findByText('1 suggestion waits')).toBeVisible();
+    await expect(await canvas.findByText('1 waits for you')).toBeVisible();
 
     await userEvent.click(
       canvas.getByRole('button', { name: 'Start a new conversation' }),

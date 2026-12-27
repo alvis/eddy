@@ -29,16 +29,17 @@ export const Conversation: FC<ConversationProps> = (props) => {
   const { length } = entries;
 
   useEffect(() => {
-    // the end of the column, as it grows upward
+    // the end of the column, as a conversation grows upward
     scrollerRef.current!.scrollTop = 0;
   }, [length]);
 
   return (
     <div
       ref={scrollerRef}
-      className="
-        flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain
-      "
+      className={`
+        flex min-h-0 flex-1 overflow-y-auto overscroll-contain
+        ${length === 0 ? 'flex-col' : 'flex-col-reverse'}
+      `}
       {...props}>
       <div className="mb-auto flex flex-col gap-4 px-3.5 pt-3.5 pb-2.5">
         {length === 0 && (
