@@ -41,5 +41,7 @@ export function createFilm(name: string, format?: Partial<FilmFormat>): Film {
     clips: [],
     pieces: [],
     zooms: [],
+    lines: [],
+    takes: [],
   };
 }

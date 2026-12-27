@@ -1,7 +1,8 @@
 import type { Film } from './types';
 
 /** lists of a film whose items have ids */
-type Collection = 'sources' | 'tracks' | 'clips' | 'pieces' | 'zooms';
+type Collection =
+  'clips' | 'lines' | 'pieces' | 'sources' | 'takes' | 'tracks' | 'zooms';
 
 /**
  * makes ids that are free in one list of a film

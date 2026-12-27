@@ -22,6 +22,7 @@ A feature never imports another feature. What several of them need of the open f
 - Clips of the face layer follow each other without gaps. A piece on another layer, and a zoom, belongs to a clip and a frame of its source. It moves along when clips are cut or moved.
 - A transition is centered on its cut and changes the picture only, so it never changes the length or the sound.
 - Every change is one of the `Edit` types in `src/film/edits/types.ts`, applied by `applyEdits`. Edits are plain data. The assistant will use the same ones, and the history already records who made a step.
+- The script is a list of lines, and a take is a part of a source in which somebody says a line. A clip belongs to the line whose take it shares the most frames with, so nothing has to be updated when it is cut or trimmed. `chooseTake` puts a take where its line is in the film, or where the script wants it.
 - A locked layer ignores every edit.
 
 ## Preview and export

@@ -8,6 +8,12 @@ export { getPieceLevel, isFixedTrack, isSoundTrack, mixTracks } from './mix';
 export { listScreens, viewFilm } from './moment';
 export { findPauses, findSilences, LEVELS_PER_SECOND } from './pauses';
 export { arrange } from './places';
+export {
+  estimateSeconds,
+  findTake,
+  listMissingLines,
+  splitWords,
+} from './script';
 export { formatTime, toFrames, toSeconds } from './time';
 export { filmSchema } from './types';
 export { getRampFrames, viewZoom } from './zoom';
@@ -17,7 +23,9 @@ export type {
   Edit,
   EditOf,
   NewClip,
+  NewLine,
   NewPiece,
+  NewTake,
   NewTrack,
   NewZoom,
   SourceRange,
@@ -39,10 +47,13 @@ export type {
   Film,
   FrameRate,
   Join,
+  Line,
   Piece,
   Place,
   Source,
+  Take,
   Track,
   Zoom,
 } from './types';
+export type { Word } from './script';
 export type { View } from './zoom';

@@ -18,6 +18,15 @@ import {
   removeTrack,
   removeZoom,
 } from './edits/layers';
+import {
+  addLines,
+  addTake,
+  changeLine,
+  moveLine,
+  removeLine,
+  removeTake,
+} from './edits/script';
+import { chooseTake } from './edits/takes';
 import { createIds } from './ids';
 
 import type { Edit, EditOf } from './edits/types';
@@ -52,6 +61,14 @@ const HANDLERS: EditHandlers = {
   addTrack,
   changeTrack,
   removeTrack,
+  setLanguage: (film, { language }) => ({ ...film, language }),
+  addLines,
+  changeLine,
+  moveLine,
+  removeLine,
+  addTake,
+  removeTake,
+  chooseTake,
 };
 
 const FACE_EDITS = new Set<Edit['type']>([
@@ -62,6 +79,7 @@ const FACE_EDITS = new Set<Edit['type']>([
   'removeClip',
   'cutRanges',
   'setJoin',
+  'chooseTake',
 ]);
 
 const ZOOM_EDITS = new Set<Edit['type']>([
