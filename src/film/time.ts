@@ -39,3 +39,13 @@ export function formatTime(frames: number, rate: FrameRate): string {
     `.${String(rest).padStart(CLOCK_DIGITS, '0')}`,
   ].join('');
 }
+
+/**
+ * writes a position where a single frame does not matter
+ * @param frames position in frames
+ * @param rate frame rate of the film
+ * @returns minutes and seconds, such as `1:04`
+ */
+export function formatClock(frames: number, rate: FrameRate): string {
+  return formatTime(frames, rate).replace(/\.\d+$/, '');
+}

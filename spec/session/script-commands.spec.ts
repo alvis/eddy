@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   changeMarked,
   createSessionStore,
+  cutFillers,
   cutMarked,
   findWord,
   getScript,
+  listFillers,
   listMarkedWords,
   restoreMarked,
 } from '#session';
@@ -67,6 +69,33 @@ describe('editing the script', () => {
     expect(lines).toMatchObject([{ text: 'Get it now.' }]);
     expect(takes).toMatchObject([{ text: 'Try it today, you know.' }]);
     expect(getLabel()).toBe('Wrote other words for 5 words');
+  });
+
+  it('should change the line when the words belong to one', () => {
+    store.getState().edit([
+      { type: 'addLines', lines: [{ text: 'Every week I lost a morning.' }] },
+      {
+        type: 'addTake',
+        take: { line: 'line-1', source: 'source-1', in: 0, out: 600 },
+      },
+    ]);
+    store.getState().mark({ anchor: key(0), focus: key(3) });
+    changeMarked(store, 'Each Monday took ');
+
+    const { lines, takes } = store.getState().history.film;
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]!.text).toMatch(/^Each Monday took a morning\. Now/);
+    expect(takes).toHaveLength(1);
+  });
+
+  it('should cut everything that only fills', () => {
+    expect(listFillers(store.getState()).length).toBeGreaterThan(0);
+
+    cutFillers(store);
+
+    expect(listFillers(store.getState())).toEqual([]);
+    expect(getLabel()).toMatch(/that only fill$/);
   });
 
   it('should do nothing without a marking', () => {

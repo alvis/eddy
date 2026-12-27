@@ -411,6 +411,13 @@ describe('working on words', () => {
       after: 'a single tap',
     });
     expect(plan.film.lines).toEqual([{ id: 'line-1', text: 'a single tap' }]);
+    expect(() =>
+      use(
+        'change_words',
+        { ...say1(10, 'one message'), new_text: 'one tap' },
+        createBench(plan.film),
+      ),
+    ).toThrow('belong to line-1');
 
     const { film: cut } = use('cut_words', { phrases: [say1(10, 'one')] });
 

@@ -1,4 +1,4 @@
-import { writeTime } from '#assistant';
+import { formatClock } from '#film';
 
 import { getPlans, useSession, useSessionStore } from '#session';
 
@@ -56,7 +56,7 @@ export const Offer: FC<OfferProps> = ({ suggestion, ...articleProps }) => {
       isOpened={isOpened}
       isPlayed={isPlayed}
       suggestion={suggestion}
-      time={plan && writeTime(plan.frame, film)}
+      time={plan && formatClock(plan.frame, film.rate)}
       onAccept={() => {
         acceptSuggestion(id);
       }}

@@ -12,7 +12,7 @@ import type { Decorator } from '@storybook/react-vite';
 
 import type { Talk } from '#assistant';
 import type { Account, Spending, StudioBridge } from '#bridge';
-import type { Film, Source } from '#film';
+import type { Edit, Film, Source } from '#film';
 import type { Transcript } from '#speech';
 
 import type { SessionStore } from './state';
@@ -222,6 +222,32 @@ export const conversation: Talk = {
     },
   ],
 };
+
+/** script whose first line is in the film, in other words than it has now */
+export const SCRIPT_EDITS: Edit[] = [
+  {
+    type: 'addLines',
+    lines: [
+      { text: 'Every week I lost a morning.', heading: 'The problem' },
+      { text: 'Slot reads every calendar and offers the three best times.' },
+      { text: 'Then we built Slot.' },
+    ],
+  },
+  {
+    type: 'addTake',
+    take: {
+      line: 'line-1',
+      source: talk.id,
+      in: 0,
+      out: 150,
+      text: 'Every week I lost a morning to finding meetings.',
+    },
+  },
+  {
+    type: 'addTake',
+    take: { line: 'line-2', source: talk.id, in: 300, out: 450 },
+  },
+];
 
 const accounts: Account[] = [
   { service: 'openai', isConnected: true },

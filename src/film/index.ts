@@ -21,7 +21,7 @@ export {
   listMissingLines,
   splitWords,
 } from './script';
-export { formatTime, toFrames, toSeconds } from './time';
+export { formatClock, formatTime, toFrames, toSeconds } from './time';
 export { filmSchema } from './types';
 export { getRampFrames, viewZoom } from './zoom';
 

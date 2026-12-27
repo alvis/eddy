@@ -108,7 +108,11 @@ function replaceWords(
   text: string,
 ): string {
   return all
-    .filter((word) => word.clip !== undefined || word === replaced[0])
+    .filter(
+      (word) =>
+        // nobody reads an "um" from a script
+        (word.clip !== undefined && !word.isFiller) || word === replaced[0],
+    )
     .map((word) =>
       word === replaced[0]
         ? `${text.trim()} `

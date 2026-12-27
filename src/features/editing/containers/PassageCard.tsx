@@ -1,5 +1,5 @@
 import { Button } from '#components/primitives/Button';
-import { formatTime } from '#film';
+import { formatClock, formatTime } from '#film';
 
 import { useFilm, useSessionStore } from '#session';
 
@@ -64,7 +64,7 @@ export const PassageCard: FC<PassageCardProps> = ({
           onClick={() => {
             seek(start);
           }}>
-          {formatTime(start, film.rate).replace(/\.\d+$/, '')}
+          {formatClock(start, film.rate)}
         </button>
         <span className="min-w-0 truncate font-semibold text-dim">
           {line ? `Line ${film.lines.indexOf(line) + 1}` : source.name}
