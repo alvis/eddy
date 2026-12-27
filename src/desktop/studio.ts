@@ -1,14 +1,20 @@
-import { makePreview, readFootage } from '#media';
-import { exportFilm } from '#render';
+import { join } from 'node:path';
 
-import { getEncoderArgs } from './config';
+import { makePreview, readFootage } from '#media';
+
+import { createExporter } from './exporter';
+import { createFootageReader } from './footage-reader';
 import { FilmLibrary } from './library';
 import { RecordingDesk } from './recordings';
 import { SpeechService } from './speech';
+import { SpendingBook } from './spending';
 
 import type { StudioApi, StudioEvents } from '#bridge';
+import type { WordModel } from '#listening';
 
+import type { Accounts } from './accounts';
 import type { Config } from './config';
+import type { Wallet } from './paid-call';
 
 /** folder beside the film for what is recorded in the app */
 const RECORDINGS = 'Recordings';
@@ -22,12 +28,16 @@ type SystemCalls = Pick<
 /** what the desktop side needs from the computer */
 export interface StudioParams {
   config: Config;
+  /** folder the app keeps its own files in */
+  directory: string;
   /** folder for preview files */
   previews: string;
+  /** hears where words begin and end */
+  wordModel: Pick<WordModel, 'hear' | 'prepare'>;
+  /** keys of the services */
+  accounts: Accounts;
   platform: NodeJS.Platform;
   system: SystemCalls;
-  /** finds the key of the OpenAI account */
-  getKey: () => Promise<string>;
   /** sends news to the window */
   announce: <Name extends keyof StudioEvents>(
     name: Name,
@@ -41,11 +51,17 @@ export interface StudioParams {
  * @returns calls of the window
  */
 export function createStudio(params: StudioParams): StudioApi {
-  const { config, previews, platform, system, announce } = params;
+  const { config, directory, previews, accounts, system, announce } = params;
   const { ffmpeg, ffprobe } = config.tools;
   const library = new FilmLibrary({ directory: config.files.films });
   const recordings = new RecordingDesk({ ffmpeg });
-  let running = new AbortController();
+  const spending = new SpendingBook({
+    path: join(directory, 'spending.json'),
+    limit: config.spending.monthly,
+    onChange: (sum) => {
+      announce('spending', sum);
+    },
+  });
 
   return {
     ...system,
@@ -63,48 +79,34 @@ export function createStudio(params: StudioParams): StudioApi {
           announce('previewProgress', { key: footage.key, share });
         },
       }),
-    exportFilm: async (id, film) => {
-      const target = library.getExportPath(id, film.name);
-
-      running = new AbortController();
-      await exportFilm(film, target, {
-        ffmpeg,
-        encoder: getEncoderArgs(config.export.encoder, platform),
-        loudness: config.export.loudness,
-        parallel: config.export.parallel,
-        signal: running.signal,
-        onProgress: (share) => {
-          announce('exportProgress', { share });
-        },
-      });
-
-      return target;
-    },
-    cancelExport: async () => {
-      running.abort();
-    },
+    ...createExporter({ ...params, library }),
     startRecording: async (film, recording) =>
       recordings.start(library.getPath(film, RECORDINGS), recording),
     writeRecording: async (id, part) => recordings.write(id, part),
     finishRecording: async (id) => recordings.finish(id),
     rescueRecordings: async (film) =>
       recordings.rescue(library.getPath(film, RECORDINGS)),
-    ...createSpeechCalls(params),
+    listAccounts: async () => accounts.list(),
+    connectAccount: async (service, key) => accounts.connect(service, key),
+    disconnectAccount: async (service) => accounts.disconnect(service),
+    readSpending: async () => spending.read(),
+    ...createFootageReader({ ...params, spending }),
+    ...createSpeechCalls({ ...params, spending }),
   };
 }
 
 /**
  * builds the calls that turn speech into words
- * @param params what the desktop side needs from the computer
+ * @param params what the desktop side needs, with what was spent so far
  * @returns calls of the window
  */
 function createSpeechCalls(
-  params: StudioParams,
+  params: Pick<StudioParams, 'announce' | 'config'> & Wallet,
 ): Pick<StudioApi, 'sendSound' | 'startListening' | 'stopListening'> {
-  const { config, getKey, announce } = params;
+  const { config, accounts, spending, announce } = params;
   const speech = new SpeechService({
     model: config.models.prompter,
-    getKey,
+    wallet: { accounts, spending },
     onHeard: (text) => {
       announce('heard', { text });
     },
@@ -115,8 +117,6 @@ function createSpeechCalls(
     sendSound: async (part) => {
       speech.send(part);
     },
-    stopListening: async () => {
-      speech.stop();
-    },
+    stopListening: async () => speech.stop(),
   };
 }

@@ -13,12 +13,15 @@ export {
 } from './preview-files';
 
 export type {
+  Account,
   FilmSummary,
   Footage,
   ListeningHints,
   NewRecording,
   OpenedFilm,
   ScreenChoice,
+  Service,
+  Spending,
   StudioApi,
   StudioBridge,
   StudioEvents,

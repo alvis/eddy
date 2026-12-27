@@ -22,6 +22,14 @@ const CALLS = {
   sendSound: true,
   stopListening: true,
   showFile: true,
+  listAccounts: true,
+  connectAccount: true,
+  disconnectAccount: true,
+  readSpending: true,
+  openTranscript: true,
+  transcribe: true,
+  cancelTranscribe: true,
+  askAboutFootage: true,
 } satisfies Record<keyof StudioApi, true>;
 
 /** names of all calls */

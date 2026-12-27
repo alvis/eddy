@@ -7,6 +7,7 @@ import { describe, expect, inject, it, vi } from 'vitest';
 
 import { applyEdit, applyEdits } from '#film';
 
+import { Accounts } from '../../src/desktop/accounts';
 import {
   getConfigPath,
   getEncoderArgs,
@@ -14,8 +15,15 @@ import {
 } from '../../src/desktop/config';
 import { respondWithPreview } from '../../src/desktop/media-response';
 import { createStudio } from '../../src/desktop/studio';
+import { TranscriptStore } from '../../src/desktop/transcripts';
+import {
+  ANSWER_DOLLARS,
+  answerAsOpenAI,
+  fakeServices,
+} from '../services/fake-service';
 
 import type { StudioParams } from '../../src/desktop/studio';
+import type { FakeRequest } from '../services/fake-service';
 
 const footage = inject('footage');
 const directory = await mkdtemp(join(tmpdir(), 'eddy-studio-'));
@@ -32,11 +40,18 @@ const rate = { num: 30, den: 1 };
 
 const params = {
   config,
+  directory,
   previews,
+  accounts: new Accounts({
+    path: join(directory, 'accounts.json'),
+    environment: { OPENAI_API_KEY: 'from outside' },
+    vault: {
+      encrypt: async (text) => Buffer.from(text),
+      decrypt: async (secret) => secret.toString(),
+    },
+  }),
+  wordModel: { prepare: async () => false, hear: vi.fn() },
   platform: 'linux',
-  getKey: async () => {
-    throw new Error('no account');
-  },
   system: {
     allowDevice: async () => true,
     chooseFootage: async () => [],
@@ -54,7 +69,13 @@ describe('fn:readConfig', () => {
     expect(await readConfig(join(directory, 'missing.toml'))).toEqual({
       files: { films: join(homedir(), 'Movies/Eddy') },
       tools: { ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' },
-      models: { prompter: 'gpt-live-transcribe' },
+      models: {
+        prompter: 'gpt-live-transcribe',
+        footage: 'gpt-6.3-astra',
+        eddy: 'claude-opus-5-6',
+        effort: 'medium',
+      },
+      spending: { monthly: 20 },
       export: { encoder: 'auto', loudness: -14, parallel: 2 },
     });
     expect(config.export.encoder).toBe('software');
@@ -151,6 +172,25 @@ describe('fn:createStudio', () => {
     });
   });
 
+  it('should connect a service and let it go', async () => {
+    await fakeServices(() => ({ json: { data: [] } }));
+
+    await studio.connectAccount('claude', 'secret');
+
+    expect(await studio.listAccounts()).toEqual([
+      { service: 'openai', isConnected: true },
+      { service: 'claude', isConnected: true },
+    ]);
+
+    await studio.disconnectAccount('claude');
+
+    expect(await studio.listAccounts()).toContainEqual({
+      service: 'claude',
+      isConnected: false,
+    });
+    expect(await studio.readSpending()).toEqual({ dollars: 0, limit: 20 });
+  });
+
   it('should keep the recordings of a film in its folder', async () => {
     const { id } = await studio.createFilm('Recorded');
     const recording = await studio.startRecording(id, {
@@ -189,12 +229,161 @@ describe('fn:createStudio', () => {
 });
 
 describe('fn:createStudio, listening', () => {
-  it('should not listen without an account', async () => {
-    await expect(studio.startListening({ script: 'One.' })).rejects.toThrow(
-      'no account',
+  it('should not listen once the month is paid up', async () => {
+    const poor = createStudio({
+      ...params,
+      config: { ...config, spending: { monthly: 0 } },
+    });
+
+    await expect(poor.startListening({ script: 'One.' })).rejects.toThrow(
+      'month',
     );
     await expect(studio.sendSound(new Uint8Array(2))).resolves.toBeUndefined();
     await expect(studio.stopListening()).resolves.toBeUndefined();
+  });
+});
+
+describe('footage reader', () => {
+  const listContent = (
+    requests: FakeRequest[],
+  ): Array<{ type: string; text?: string }> =>
+    requests[0]!.body.input[0].content;
+
+  const words = 'A little test. ';
+  const answer = {
+    language: 'en',
+    parts: [0, 1, 2].map((part) => ({ part, text: part === 0 ? words : '' })),
+    scenes: [],
+  };
+
+  it('should write down a recording once, and count its price', async () => {
+    const requests = await fakeServices(() => ({
+      json: answerAsOpenAI(answer),
+    }));
+    const source = await studio.readFootage(join(footage, 'voice.wav'), rate);
+
+    expect(await studio.openTranscript(source.key)).toBeUndefined();
+
+    const transcript = await studio.transcribe(source, { rate, script: '' });
+
+    expect(transcript.timing).toBe('estimated');
+    expect(transcript.words.map(({ shown }) => shown).join('')).toBe(words);
+    expect(await studio.openTranscript(source.key)).toEqual(transcript);
+    expect(await studio.readSpending()).toMatchObject({
+      dollars: ANSWER_DOLLARS,
+    });
+    expect(params.announce).toHaveBeenCalledWith('transcribeProgress', {
+      key: source.key,
+      share: 0.9,
+    });
+
+    // only the time of the words is looked for again
+    const again = await studio.transcribe(source, { rate, script: '' });
+
+    expect(again).toEqual(transcript);
+    expect(requests).toHaveLength(1);
+  });
+
+  it('should look at a picture', async () => {
+    const seen = [{ start: 0, end: 1, seen: 'A white wall.' }];
+    const requests = await fakeServices(() => ({
+      json: answerAsOpenAI({ language: '', parts: [], scenes: seen }),
+    }));
+    const source = await studio.readFootage(join(footage, 'still.png'), rate);
+    const transcript = await studio.transcribe(source, { rate, script: '' });
+
+    expect(transcript).toEqual({
+      version: 1,
+      timing: 'exact',
+      words: [],
+      scenes: seen,
+    });
+    expect(listContent(requests).map(({ type }) => type)).toEqual([
+      'input_text',
+      'input_image',
+    ]);
+    // there is no time to look for in a picture
+    expect(await studio.transcribe(source, { rate, script: '' })).toEqual(
+      transcript,
+    );
+    expect(requests).toHaveLength(1);
+  });
+
+  it('should stop and keep what was paid for', async () => {
+    const requests = await fakeServices(() => ({ isEndless: true }));
+    const source = await studio.readFootage(join(footage, 'talk.mp4'), rate);
+    const reading = studio.transcribe(source, { rate, script: '' });
+    const outcome = expect(reading).rejects.toThrow('abort');
+
+    await vi.waitFor(() => {
+      expect(requests).toHaveLength(1);
+    });
+    await studio.cancelTranscribe(source.key);
+    await studio.cancelTranscribe('unknown');
+    await outcome;
+  });
+
+  it('should ask about a part of a recording', async () => {
+    const requests = await fakeServices(() => ({
+      json: answerAsOpenAI('It is white.'),
+    }));
+    const before = await studio.readSpending();
+    const source = await studio.readFootage(join(footage, 'talk.mp4'), rate);
+
+    expect(
+      await studio.askAboutFootage(source, {
+        question: 'Which color is it?',
+        start: 2,
+        end: 5,
+      }),
+    ).toBe('It is white.');
+    expect(listContent(requests).at(-1)?.text).toBe(
+      'Question: Which color is it?',
+    );
+
+    const after = await studio.readSpending();
+
+    expect(after.dollars - before.dollars).toBeCloseTo(ANSWER_DOLLARS);
+  });
+
+  it('should ask nothing once the month is paid up', async () => {
+    const poor = createStudio({
+      ...params,
+      config: { ...config, spending: { monthly: 0 } },
+    });
+    const source = await studio.readFootage(join(footage, 'talk.mp4'), rate);
+
+    await expect(poor.transcribe(source, { rate, script: '' })).rejects.toThrow(
+      'month',
+    );
+  });
+});
+
+describe('cl:TranscriptStore', () => {
+  it('should keep what was heard until all of it is there', async () => {
+    const store = new TranscriptStore(join(directory, 'transcripts'));
+    const key = '1111222233334444';
+    const batches = [{ language: 'en', texts: { 0: 'Hello.' }, scenes: [] }];
+
+    await store.saveDraft(key, batches);
+
+    expect(await store.open(key)).toBeUndefined();
+    expect(await store.openDraft(key)).toEqual(batches);
+
+    await store.save(key, {
+      version: 1,
+      timing: 'exact',
+      words: [],
+      scenes: [],
+    });
+
+    expect(await store.openDraft(key)).toBeUndefined();
+  });
+
+  it('should only open files that belong to footage', async () => {
+    const store = new TranscriptStore(join(directory, 'transcripts'));
+
+    await expect(store.open('../accounts')).rejects.toThrow('fingerprint');
   });
 });
 

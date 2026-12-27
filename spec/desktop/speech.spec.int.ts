@@ -1,10 +1,15 @@
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
+import { mkdtemp } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Accounts } from '../../src/desktop/accounts';
 import { SpeechService } from '../../src/desktop/speech';
+import { SpendingBook } from '../../src/desktop/spending';
 
 import type { AddressInfo, Socket } from 'node:net';
 
@@ -12,6 +17,13 @@ import type { SpeechParams } from '../../src/desktop/speech';
 
 /** text that every web socket server adds to the key of its client */
 const PROTOCOL = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+
+const directory = await mkdtemp(join(tmpdir(), 'eddy-speech-'));
+const spending = new SpendingBook({
+  path: join(directory, 'spending.json'),
+  limit: 1,
+  onChange: vi.fn(),
+});
 
 const DELTA = 'conversation.item.input_audio_transcription.delta';
 const COMPLETED = 'conversation.item.input_audio_transcription.completed';
@@ -108,15 +120,22 @@ describe('cl:SpeechService', () => {
     service = createService('good');
   });
 
-  afterEach(() => {
-    service.stop();
+  afterEach(async () => {
+    await service.stop();
     server.close();
   });
 
   const createService = (key: string): SpeechService =>
     new SpeechService({
       model: 'listener',
-      getKey: async () => key,
+      wallet: {
+        accounts: new Accounts({
+          path: join(directory, 'accounts.json'),
+          environment: { OPENAI_API_KEY: key },
+          vault: { encrypt: vi.fn(), decrypt: vi.fn() },
+        }),
+        spending,
+      },
       onHeard,
       address: `ws://127.0.0.1:${(server.address() as AddressInfo).port}/`,
     });
@@ -186,12 +205,18 @@ describe('cl:SpeechService', () => {
     ).toBe(9000);
   });
 
-  it('should send nothing after it was stopped', async () => {
+  it('should send nothing after it was stopped, and note the price', async () => {
+    const before = await spending.read();
+
     await service.start({ script: 'One.' });
-    service.stop();
+    service.send(createPart(9000));
+    await service.stop();
     service.send(createPart(9000));
 
-    expect(readMessages().length).toBeLessThanOrEqual(1);
+    const { dollars } = await spending.read();
+
+    // a tenth of a second of a model that costs 1.7 cents a minute
+    expect(dollars - before.dollars).toBeCloseTo(0.017 / 600, 7);
   });
 
   it('should say what to do when the service refuses the key', async () => {

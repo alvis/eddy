@@ -2,12 +2,14 @@ import { z } from 'zod';
 
 import type { ListeningHints } from '#bridge';
 
+import type { Wallet } from './paid-call';
+
 /** what the service needs */
 export interface SpeechParams {
   /** model that turns speech into words while it is spoken */
   model: string;
-  /** finds the key of the account, and fails with what to do without one */
-  getKey: () => Promise<string>;
+  /** key of the account, and what was spent so far */
+  wallet: Wallet;
   /** receives everything that was understood since listening began */
   onHeard: (text: string) => void;
   /** where the service answers */
@@ -44,6 +46,11 @@ const SAMPLE_RATE = 24_000;
 
 const BYTES_PER_SAMPLE = 2;
 
+const SECONDS_PER_MINUTE = 60;
+
+/** price of the live model on 2026-12-27 */
+const DOLLARS_PER_MINUTE = 0.017;
+
 /** letters of the script that the service gets to know names and numbers */
 const LONGEST_HINT = 2000;
 
@@ -57,6 +64,8 @@ const PAUSE_PARTS = 5;
 export class SpeechService {
   readonly #params: SpeechParams;
   #socket?: WebSocket;
+  /** samples that were sent and have to be paid */
+  #samples = 0;
   #turn: Turn = { hasVoice: false, quiet: 0 };
 
   /**
@@ -73,10 +82,13 @@ export class SpeechService {
    * @throws {Error} when no account is connected or the service refuses
    */
   public async start(hints: ListeningHints): Promise<void> {
-    this.stop();
+    await this.stop();
 
-    const { address = ADDRESS, getKey, onHeard } = this.#params;
-    const key = await getKey();
+    const { address = ADDRESS, wallet, onHeard } = this.#params;
+
+    await wallet.spending.check();
+
+    const key = await wallet.accounts.getKey('openai');
     const socket = new WebSocket(address, {
       headers: { Authorization: `Bearer ${key}` },
     } as unknown as string[]);
@@ -116,6 +128,11 @@ export class SpeechService {
    * @param part samples of one channel with sixteen bits
    */
   public send(part: Uint8Array): void {
+    if (this.#socket?.readyState !== WebSocket.OPEN) {
+      return;
+    }
+
+    this.#samples += part.length / BYTES_PER_SAMPLE;
     this.#tell({
       type: 'input_audio_buffer.append',
       audio: Buffer.from(part).toString('base64'),
@@ -129,10 +146,20 @@ export class SpeechService {
     this.#turn = { hasVoice: false, quiet: 0 };
   }
 
-  /** closes the line */
-  public stop(): void {
+  /** closes the line and notes what it cost */
+  public async stop(): Promise<void> {
+    const minutes = this.#samples / SAMPLE_RATE / SECONDS_PER_MINUTE;
+
     this.#socket?.close();
     this.#socket = undefined;
+    this.#samples = 0;
+
+    if (minutes > 0) {
+      await this.#params.wallet.spending.add({
+        service: 'openai',
+        dollars: minutes * DOLLARS_PER_MINUTE,
+      });
+    }
   }
 
   /**
@@ -157,13 +184,11 @@ export class SpeechService {
   }
 
   /**
-   * sends something, unless the line is closed
+   * sends something to the service
    * @param message what the service reads
    */
   #tell(message: object): void {
-    if (this.#socket?.readyState === WebSocket.OPEN) {
-      this.#socket.send(JSON.stringify(message));
-    }
+    this.#socket?.send(JSON.stringify(message));
   }
 }
 

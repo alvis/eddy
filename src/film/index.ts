@@ -11,6 +11,7 @@ export {
   findPauses,
   findSilences,
   findSpeech,
+  findThreshold,
   LEVELS_PER_SECOND,
 } from './pauses';
 export { arrange } from './places';
@@ -20,6 +21,7 @@ export {
   estimateSpeech,
   findLineSpan,
   findTake,
+  isOutdated,
   listMissingLines,
   splitWords,
 } from './script';

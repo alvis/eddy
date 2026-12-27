@@ -51,6 +51,17 @@ const bridge = {
   sendSound: vi.fn<StudioBridge['sendSound']>(),
   stopListening: vi.fn<StudioBridge['stopListening']>(),
   showFile: vi.fn<StudioBridge['showFile']>(),
+  listAccounts: vi.fn<StudioBridge['listAccounts']>(async () => []),
+  connectAccount: vi.fn<StudioBridge['connectAccount']>(async () => {}),
+  disconnectAccount: vi.fn<StudioBridge['disconnectAccount']>(async () => {}),
+  readSpending: vi.fn<StudioBridge['readSpending']>(async () => ({
+    dollars: 0,
+    limit: 20,
+  })),
+  openTranscript: vi.fn<StudioBridge['openTranscript']>(async () => undefined),
+  transcribe: vi.fn<StudioBridge['transcribe']>(),
+  cancelTranscribe: vi.fn<StudioBridge['cancelTranscribe']>(async () => {}),
+  askAboutFootage: vi.fn<StudioBridge['askAboutFootage']>(),
   getDroppedPath: vi.fn<StudioBridge['getDroppedPath']>(),
   subscribe: (name, listener) => {
     listeners.set(name, listener);
@@ -523,6 +534,7 @@ describe('open film', () => {
           in: 26,
           out: 96,
           screen: { source: 'source-4', shift: 0 },
+          text: 'Now it takes one.',
         },
       ]);
 

@@ -42,16 +42,26 @@ const THRESHOLD_SHARE = 0.4;
 const SHORTEST_SOUND = 0.08;
 
 /**
+ * finds the level that tells speech from the sound of the room
+ * @param levels loudness of the recording on an even scale, such as decibels
+ * @returns level that only speech is above
+ */
+export function findThreshold(levels: ArrayLike<number>): number {
+  const sorted = Array.from(levels).toSorted((a, b) => a - b);
+  const floor = sorted[Math.floor(sorted.length * FLOOR_SHARE)] ?? 0;
+  const speech = sorted[Math.floor(sorted.length * SPEECH_SHARE)] ?? 0;
+
+  return floor + (speech - floor) * THRESHOLD_SHARE;
+}
+
+/**
  * finds the quiet parts of a recording, however loud its room is
  * @param levels loudness of the recording on an even scale, such as decibels
  * @returns parts without speech
  */
 export function findSilences(levels: ArrayLike<number>): Silence[] {
   const all = Array.from(levels);
-  const sorted = all.toSorted((a, b) => a - b);
-  const floor = sorted[Math.floor(all.length * FLOOR_SHARE)] ?? 0;
-  const speech = sorted[Math.floor(all.length * SPEECH_SHARE)] ?? 0;
-  const threshold = floor + (speech - floor) * THRESHOLD_SHARE;
+  const threshold = findThreshold(levels);
   const sounds: Silence[] = [];
 
   for (const [index, level] of all.entries()) {

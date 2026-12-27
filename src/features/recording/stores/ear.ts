@@ -50,7 +50,9 @@ export class Ear {
       }
     } catch (error) {
       // the text still follows the pace of the voice
-      set({ deafness: getReason(error) });
+      if (round === this.#round) {
+        set({ deafness: getReason(error) });
+      }
     }
   }
 

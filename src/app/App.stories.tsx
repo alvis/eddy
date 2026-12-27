@@ -1,7 +1,6 @@
 import { expect, fn } from 'storybook/test';
 
 import { createFilm } from '#film';
-
 import { createBridge } from '#stories';
 
 import { App } from './App';

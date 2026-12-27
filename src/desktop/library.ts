@@ -1,17 +1,11 @@
 import { existsSync } from 'node:fs';
-import {
-  mkdir,
-  readdir,
-  readFile,
-  rename,
-  stat,
-  writeFile,
-} from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import { createFilm, filmSchema, layoutFilm, toSeconds } from '#film';
 
 import { findFreePath } from './free-path';
+import { writeJson } from './json-file';
 
 import type { FilmSummary, OpenedFilm } from '#bridge';
 import type { Film } from '#film';
@@ -80,11 +74,7 @@ export class FilmLibrary {
    * @param film film to save
    */
   public async save(id: string, film: Film): Promise<void> {
-    const target = this.getPath(id, FILM_FILE);
-    const draft = `${target}.draft`;
-
-    await writeFile(draft, JSON.stringify(film, null, 2));
-    await rename(draft, target);
+    await writeJson(this.getPath(id, FILM_FILE), film);
   }
 
   /**

@@ -61,15 +61,16 @@ export function removeLine(film: Film, edit: EditOf<'removeLine'>): Film {
 }
 
 /**
- * notes that a line was recorded
+ * notes that a line was recorded, with the words it had at that time
  * @param film film to change
  * @param edit take to add
  * @returns changed film
  */
 export function addTake(film: Film, edit: EditOf<'addTake'>): Film {
   const id = createIds(film, 'takes', 'take').next().value;
+  const text = film.lines.find((line) => line.id === edit.take.line)?.text;
 
-  return { ...film, takes: [...film.takes, { ...edit.take, id }] };
+  return { ...film, takes: [...film.takes, { text, ...edit.take, id }] };
 }
 
 /**

@@ -7,17 +7,24 @@ import {
   dialog,
   ipcMain,
   protocol,
+  safeStorage,
   session,
   shell,
   systemPreferences,
 } from 'electron';
 
 import { CALL_NAMES, getChannel, MEDIA_SCHEME, PROMPTER_WINDOW } from '#bridge';
+import { WordModel } from '#listening';
 
+import createWordWorker from '../listening/word-worker?nodeWorker';
+
+import { Accounts } from './accounts';
 import { getConfigPath, readConfig } from './config';
 import { respondWithPreview } from './media-response';
 import { captureScreens } from './screens';
 import { createStudio } from './studio';
+
+import type { StudioParams } from './studio';
 
 const WINDOW_SIZE = {
   width: 1512,
@@ -77,22 +84,42 @@ async function openWindow(): Promise<void> {
     : window.loadFile(join(import.meta.dirname, '../renderer/index.html')));
 }
 
+/**
+ * sends news to every window
+ * @param name kind of news
+ * @param event what happened
+ */
+const announce: StudioParams['announce'] = (name, event) => {
+  for (const window of BrowserWindow.getAllWindows()) {
+    window.webContents.send(getChannel(name), event);
+  }
+};
+
 /** connects the calls of the window */
 async function connectWindow(): Promise<void> {
-  const previews = join(app.getPath('userData'), 'previews');
+  const directory = app.getPath('userData');
+  const previews = join(directory, 'previews');
   const studio = createStudio({
-    config: await readConfig(getConfigPath(app.getPath('userData'))),
+    config: await readConfig(getConfigPath(directory)),
+    directory,
     previews,
+    accounts: new Accounts({
+      path: join(directory, 'accounts.json'),
+      environment: process.env,
+      vault: {
+        encrypt: async (text) => safeStorage.encryptStringAsync(text),
+        decrypt: async (secret) =>
+          (await safeStorage.decryptStringAsync(secret)).result,
+      },
+    }),
+    wordModel: new WordModel({
+      directory: join(directory, 'models'),
+      createWorker: createWordWorker,
+      onProgress: (share) => {
+        announce('wordModelProgress', { share });
+      },
+    }),
     platform: process.platform,
-    getKey: async () => {
-      const { OPENAI_API_KEY: key } = process.env;
-
-      if (!key) {
-        throw new Error('Connect OpenAI, and the text follows every word.');
-      }
-
-      return key;
-    },
     system: {
       chooseFootage: async () => {
         const { filePaths } = await dialog.showOpenDialog({
@@ -110,11 +137,7 @@ async function connectWindow(): Promise<void> {
         process.platform !== 'darwin' ||
         (await systemPreferences.askForMediaAccess(device)),
     },
-    announce: (name, event) => {
-      for (const window of BrowserWindow.getAllWindows()) {
-        window.webContents.send(getChannel(name), event);
-      }
-    },
+    announce,
   });
 
   for (const name of CALL_NAMES) {

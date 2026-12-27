@@ -42,7 +42,14 @@ export type Edit =
   | { type: 'splitClip'; clip: string; at: number }
   | { type: 'moveClip'; clip: string; index: number }
   | { type: 'removeClip'; clip: string }
-  | { type: 'cutRanges'; source: string; ranges: SourceRange[] }
+  | {
+      type: 'cutRanges';
+      source: string;
+      ranges: SourceRange[];
+      /** the only clip to cut, all clips of the source without it */
+      clip?: string;
+    }
+  | { type: 'restoreRange'; clip: string; range: SourceRange }
   | { type: 'setJoin'; clip: string; join?: Join }
   | { type: 'addPiece'; piece: NewPiece }
   | { type: 'changePiece'; piece: string; change: Partial<NewPiece> }

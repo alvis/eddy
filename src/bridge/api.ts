@@ -1,4 +1,5 @@
 import type { Film, FrameRate, Source } from '#film';
+import type { Transcript } from '#speech';
 
 /** source before a film gives it an id */
 export type Footage = Omit<Source, 'id'>;
@@ -20,6 +21,22 @@ export interface FilmSummary {
 export interface OpenedFilm {
   id: string;
   film: Film;
+}
+
+/** company whose models Eddy uses, paid with a key of the person */
+export type Service = 'claude' | 'openai';
+
+/** whether a service can be used */
+export interface Account {
+  service: Service;
+  isConnected: boolean;
+}
+
+/** what the services cost in this month, in dollars */
+export interface Spending {
+  dollars: number;
+  /** most that may be spent */
+  limit: number;
 }
 
 /** what a recording is called and what it holds */
@@ -47,6 +64,10 @@ export interface ListeningHints {
 export interface StudioEvents {
   /** everything that was understood since listening began */
   heard: { text: string };
+  transcribeProgress: { key: string; share: number };
+  /** download of the model that finds the time of each word */
+  wordModelProgress: { share: number };
+  spending: Spending;
   previewProgress: { key: string; share: number };
   exportProgress: { share: number };
 }
@@ -86,6 +107,24 @@ export interface StudioApi {
   stopListening: () => Promise<void>;
   /** shows a file in its folder */
   showFile: (path: string) => Promise<void>;
+  listAccounts: () => Promise<Account[]>;
+  /** checks a key with its service and keeps it on this computer */
+  connectAccount: (service: Service, key: string) => Promise<void>;
+  disconnectAccount: (service: Service) => Promise<void>;
+  readSpending: () => Promise<Spending>;
+  /** finds what was written down for a source before */
+  openTranscript: (key: string) => Promise<Transcript | undefined>;
+  /** writes down what is said and seen, goes on where it was stopped */
+  transcribe: (
+    footage: Footage,
+    options: { rate: FrameRate; script: string },
+  ) => Promise<Transcript>;
+  cancelTranscribe: (key: string) => Promise<void>;
+  /** asks a model that sees and hears about a part of a source, in seconds */
+  askAboutFootage: (
+    footage: Footage,
+    request: { question: string; start: number; end: number },
+  ) => Promise<string>;
 }
 
 /** api as the window sees it */

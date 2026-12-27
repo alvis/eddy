@@ -109,6 +109,8 @@ const takeSchema = z.object({
   in: frame,
   /** source frame after the last one that belongs to it */
   out: length,
+  /** words of the line when it was recorded, which may have changed since */
+  text: z.string().optional(),
   /** what the screen showed meanwhile */
   screen: z
     .object({
