@@ -8,6 +8,8 @@ export interface Step {
   /** what was done, in a few words */
   label: string;
   author: Author;
+  /** suggestion of Eddy that was accepted with it */
+  suggestion?: string;
   /** film before the change */
   before: Film;
   /** film after the change */
@@ -42,7 +44,7 @@ export function startHistory(film: Film): History {
 export function recordStep(
   history: History,
   after: Film,
-  step: Pick<Step, 'label' | 'author'>,
+  step: Pick<Step, 'author' | 'label' | 'suggestion'>,
 ): History {
   if (after === history.film) {
     return history;

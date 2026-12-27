@@ -88,6 +88,16 @@ export function listWaiting(talk: Talk): Suggestion[] {
 }
 
 /**
+ * notes something Eddy has to know when it answers next
+ * @param talk conversation it belongs to
+ * @param news what the person did, as a sentence
+ * @returns changed conversation
+ */
+export function addNews(talk: Talk, news: string): Talk {
+  return { ...talk, news: [...talk.news, news] };
+}
+
+/**
  * changes one suggestion
  * @param talk conversation it belongs to
  * @param id suggestion to change

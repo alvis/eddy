@@ -359,6 +359,23 @@ describe('fn:answerQuestion', () => {
     expect(state.talk.messages).toHaveLength(length + 1);
   });
 
+  it('should go on after the app was closed in the middle', async () => {
+    const { state, desk, requests } = setUp([
+      [text('Let me see.'), call(1, 'read_film')],
+    ]);
+
+    await ask(desk);
+    // as the file is when only the first answer was saved
+    desk.setTalk({ ...state.talk, messages: state.talk.messages.slice(0, 2) });
+    await ask(desk, 'go on');
+
+    expect(requests.at(-1)!.messages.at(-1)!.content).toMatchObject([
+      { type: 'tool_result', tool_use_id: 'call-1', is_error: true },
+      { type: 'text' },
+      { type: 'text', text: 'go on' },
+    ]);
+  });
+
   it('should tell a new version what was said before', async () => {
     const { state, desk, requests } = setUp([[text('Hello.')]]);
 

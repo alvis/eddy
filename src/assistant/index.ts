@@ -1,6 +1,12 @@
 export { answerQuestion, endEarly } from './answer';
 export { getPermission, preferencesSchema } from './permissions';
-export { changeSuggestion, listWaiting, startTalk, talkSchema } from './talk';
+export {
+  addNews,
+  changeSuggestion,
+  listWaiting,
+  startTalk,
+  talkSchema,
+} from './talk';
 export { planSuggestion } from './tool-call';
 export { TOOL_GROUPS, TOOLS } from './tools';
 export { writeTime } from './workbench';

@@ -151,6 +151,7 @@ function addQuestion(talk: Talk, question: Question, memory: string): Talk {
       {
         role: 'user',
         content: [
+          ...closeToolCalls(talk),
           { type: 'text', text: `<situation>\n${notes}\n</situation>` },
           { type: 'text', text },
         ],
@@ -178,6 +179,30 @@ function addQuestion(talk: Talk, question: Question, memory: string): Talk {
 }
 
 /**
+ * answers tools that were asked for when the app was closed
+ *
+ * The service does not go on with a conversation in which a tool has no answer.
+ * @param talk conversation so far
+ * @returns one failure for each of them
+ */
+function closeToolCalls(talk: Talk): BetaToolResultBlockParam[] {
+  const last = talk.messages.at(-1);
+  const blocks =
+    last?.role === 'assistant' && Array.isArray(last.content)
+      ? last.content
+      : [];
+
+  return blocks
+    .filter((block) => block.type === 'tool_use')
+    .map(({ id }) => ({
+      type: 'tool_result',
+      tool_use_id: id,
+      is_error: true,
+      content: 'The app was closed before this was done.',
+    }));
+}
+
+/**
  * adds what Claude wrote to the conversation
  * @param desk conversation it belongs to
  * @param content everything Claude sent
@@ -185,10 +210,9 @@ function addQuestion(talk: Talk, question: Question, memory: string): Talk {
 function keepThought(desk: ThinkingDesk, content: BetaContentBlock[]): void {
   const talk = desk.getTalk();
   const kept = keepAfterFallback(content);
-  const text = content
+  const texts = content
     .filter((block) => block.type === 'text')
-    .map((block) => block.text.trim())
-    .join('\n\n');
+    .map(({ text }) => text);
   const notes = content
     .filter((block) => block.type === 'thinking')
     .filter(({ thinking }) => thinking !== '')
@@ -204,7 +228,7 @@ function keepThought(desk: ThinkingDesk, content: BetaContentBlock[]): void {
             : talk.messages,
       },
       (entry) => ({
-        text: [entry.text, text].filter((part) => part !== '').join('\n\n'),
+        text: joinTexts(entry.text, ...texts),
         steps: [...entry.steps, ...notes],
       }),
     ),
@@ -254,10 +278,29 @@ async function answerToolCalls(
  * tells the person why there is no more
  * @param desk conversation it belongs to
  * @param problem reason in plain words
+ * @param written what Eddy was writing when it ended
  */
 export function endEarly(
   desk: Pick<Desk, 'getTalk' | 'setTalk'>,
   problem: string,
+  written = '',
 ): void {
-  desk.setTalk(changeLastEntry(desk.getTalk(), () => ({ problem })));
+  desk.setTalk(
+    changeLastEntry(desk.getTalk(), ({ text }) => ({
+      problem,
+      text: joinTexts(text, written),
+    })),
+  );
+}
+
+/**
+ * joins what Eddy wrote at different times
+ * @param texts texts, of which some may be empty
+ * @returns paragraphs
+ */
+function joinTexts(...texts: string[]): string {
+  return texts
+    .map((text) => text.trim())
+    .filter((text) => text !== '')
+    .join('\n\n');
 }

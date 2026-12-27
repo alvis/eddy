@@ -1,11 +1,10 @@
 import { getPreviewUrl, PREVIEW_FILES } from '#bridge';
 
+import { listenToAll } from './listening-actions';
+
 import type { Footage } from '#bridge';
 
 import type { FootageActions, StoreTools } from './state';
-
-/** largest share that is shown while files are still being written */
-const ALMOST_DONE = 0.99;
 
 /**
  * creates the actions that bring files in
@@ -16,22 +15,6 @@ export function createFootageActions(tools: StoreTools): FootageActions {
   const { get, set, bridge, notify } = tools;
 
   return {
-    connect: () => {
-      for (const source of get().history.film.sources) {
-        void prepareSource(tools, source);
-      }
-
-      return bridge.subscribe('previewProgress', ({ key, share }) => {
-        const { previews } = get();
-
-        // the files can only be used after the last piece of news
-        if (previews[key] !== 1) {
-          set({
-            previews: { ...previews, [key]: Math.min(share, ALMOST_DONE) },
-          });
-        }
-      });
-    },
     chooseFootage: async () => {
       try {
         await get().importFiles(await bridge.chooseFootage());
@@ -64,6 +47,7 @@ async function importFile(tools: StoreTools, path: string): Promise<void> {
 
     if (sources.every(({ key }) => key !== source.key)) {
       get().edit([{ type: 'addSource', source }]);
+      void listenToAll(tools, [source]);
     }
 
     void prepareSource(tools, source);
@@ -79,7 +63,7 @@ async function importFile(tools: StoreTools, path: string): Promise<void> {
  * @param tools what the actions work with
  * @param source source of the film
  */
-async function prepareSource(
+export async function prepareSource(
   tools: StoreTools,
   source: Footage,
 ): Promise<void> {

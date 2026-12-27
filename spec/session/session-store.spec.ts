@@ -11,74 +11,9 @@ import {
 
 import { film } from '../film/fixtures';
 
-import type { StudioBridge } from '#bridge';
+import { announce, bridge, footage, levels, listeners } from './fake-bridge';
 
 import type { SessionStore } from '#session';
-
-/** one second of speech, two of silence and one of speech, in hundredths */
-const levels = new Uint8Array(400).fill(200).fill(20, 100, 300);
-
-const listeners = new Map<string, (event: never) => void>();
-
-const footage = {
-  key: 'new',
-  name: 'new.mov',
-  path: '/new.mov',
-  kind: 'video',
-  frames: 120,
-  hasSound: true,
-} as const;
-
-const bridge = {
-  listFilms: vi.fn<StudioBridge['listFilms']>(),
-  createFilm: vi.fn<StudioBridge['createFilm']>(),
-  openFilm: vi.fn<StudioBridge['openFilm']>(),
-  saveFilm: vi.fn<StudioBridge['saveFilm']>(async () => {}),
-  chooseFootage: vi.fn<StudioBridge['chooseFootage']>(async () => ['/new.mov']),
-  readFootage: vi.fn<StudioBridge['readFootage']>(async () => footage),
-  preparePreview: vi.fn<StudioBridge['preparePreview']>(async () => {}),
-  exportFilm: vi.fn<StudioBridge['exportFilm']>(async () => '/film.mp4'),
-  cancelExport: vi.fn<StudioBridge['cancelExport']>(async () => {}),
-  allowDevice: vi.fn<StudioBridge['allowDevice']>(),
-  listScreens: vi.fn<StudioBridge['listScreens']>(),
-  chooseScreen: vi.fn<StudioBridge['chooseScreen']>(),
-  startRecording: vi.fn<StudioBridge['startRecording']>(),
-  writeRecording: vi.fn<StudioBridge['writeRecording']>(),
-  finishRecording: vi.fn<StudioBridge['finishRecording']>(),
-  rescueRecordings: vi.fn<StudioBridge['rescueRecordings']>(),
-  showFile: vi.fn<StudioBridge['showFile']>(),
-  listAccounts: vi.fn<StudioBridge['listAccounts']>(async () => []),
-  connectAccount: vi.fn<StudioBridge['connectAccount']>(async () => {}),
-  disconnectAccount: vi.fn<StudioBridge['disconnectAccount']>(async () => {}),
-  readSpending: vi.fn<StudioBridge['readSpending']>(async () => ({
-    dollars: 0,
-    limit: 20,
-  })),
-  openTranscript: vi.fn<StudioBridge['openTranscript']>(async () => undefined),
-  transcribe: vi.fn<StudioBridge['transcribe']>(),
-  cancelTranscribe: vi.fn<StudioBridge['cancelTranscribe']>(async () => {}),
-  askAboutFootage: vi.fn<StudioBridge['askAboutFootage']>(),
-  think: vi.fn<StudioBridge['think']>(),
-  cancelThink: vi.fn<StudioBridge['cancelThink']>(async () => {}),
-  openTalk: vi.fn<StudioBridge['openTalk']>(async () => undefined),
-  saveTalk: vi.fn<StudioBridge['saveTalk']>(async () => {}),
-  readPreferences: vi.fn<StudioBridge['readPreferences']>(async () => ({
-    tools: {},
-  })),
-  savePreferences: vi.fn<StudioBridge['savePreferences']>(async () => {}),
-  getDroppedPath: vi.fn<StudioBridge['getDroppedPath']>(),
-  subscribe: (name, listener) => {
-    listeners.set(name, listener);
-
-    return () => {
-      listeners.delete(name);
-    };
-  },
-} satisfies StudioBridge;
-
-const announce = (name: string, event: unknown): void => {
-  listeners.get(name)?.(event as never);
-};
 
 describe('open film', () => {
   let store: SessionStore;
