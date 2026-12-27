@@ -2,6 +2,8 @@
 
 An AI video editor and teleprompter that runs on your own Mac.
 
+![The Edit screen with the library, the picture and a timeline of layers](docs/images/edit.png)
+
 This first version cuts real footage. You import recordings, cut the pauses in one click, arrange clips and layers on a timeline, and export a finished film. Writing, recording, versions, reviewing and the assistant called Eddy come next, following the [approved design](https://claude.ai/artifact/MFjqbVTuRqkQGz62aPmGSi).
 
 ## What works
