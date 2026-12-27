@@ -27,6 +27,9 @@ export type PrompterProps = Omit<
 /** height of a row, as a share of the letters */
 const ROW_HEIGHT = 1.28;
 
+/** room for the soft edge below the last row, as a share of the letters */
+const EDGE = 0.15;
+
 /**
  * shows the words that come next as close to the lens as possible
  * @param props props of the component
@@ -69,7 +72,7 @@ export const Prompter: FC<PrompterProps> = ({
       style={{
         fontSize: textSize,
         lineHeight: ROW_HEIGHT,
-        maxHeight: `${rows * ROW_HEIGHT}em`,
+        maxHeight: `${rows * ROW_HEIGHT + EDGE}em`,
       }}
       {...divProps}>
       {splitAt(paragraphs, position).map(({ id, said, current, next }) => (
