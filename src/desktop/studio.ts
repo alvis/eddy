@@ -1,11 +1,12 @@
 import { join } from 'node:path';
 
-import { makePreview, readFootage } from '#media';
+import { readFootage } from '#media';
 
 import { createAssistant } from './assistant';
 import { createExporter } from './exporter';
 import { createFootageReader } from './footage-reader';
 import { FilmLibrary } from './library';
+import { PreviewDesk } from './previews';
 import { RecordingDesk } from './recordings';
 import { SpendingBook } from './spending';
 
@@ -50,9 +51,10 @@ export interface StudioParams {
  * @returns calls of the window
  */
 export function createStudio(params: StudioParams): StudioApi {
-  const { config, directory, previews, accounts, system, announce } = params;
+  const { config, directory, accounts, system, announce } = params;
   const { ffmpeg, ffprobe } = config.tools;
   const library = new FilmLibrary({ directory: config.files.films });
+  const desk = new PreviewDesk(params);
   const recordings = new RecordingDesk({ ffmpeg });
   const spending = new SpendingBook({
     path: join(directory, 'spending.json'),
@@ -69,15 +71,7 @@ export function createStudio(params: StudioParams): StudioApi {
     openFilm: async (id) => library.open(id),
     saveFilm: async (id, film) => library.save(id, film),
     readFootage: async (path, rate) => readFootage(path, { ffprobe, rate }),
-    preparePreview: async (footage, rate) =>
-      makePreview(footage, {
-        ffmpeg,
-        directory: previews,
-        rate,
-        onProgress: (share) => {
-          announce('previewProgress', { key: footage.key, share });
-        },
-      }),
+    preparePreview: async (footage, rate) => desk.prepare(footage, rate),
     ...createExporter({ ...params, library }),
     startRecording: async (film, recording) =>
       recordings.start(library.getPath(film, RECORDINGS), recording),
@@ -89,7 +83,7 @@ export function createStudio(params: StudioParams): StudioApi {
     connectAccount: async (service, key) => accounts.connect(service, key),
     disconnectAccount: async (service) => accounts.disconnect(service),
     readSpending: async () => spending.read(),
-    ...createFootageReader({ ...params, spending }),
+    ...createFootageReader({ ...params, spending, desk }),
     ...createAssistant({ ...params, spending, library }),
   };
 }
