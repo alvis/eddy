@@ -3,7 +3,7 @@ import { cutPauses, toFrames } from '#film';
 import { anchorAt } from './anchor';
 import { getLayout } from './layouts';
 
-import type { Edit, Film, Source } from '#film';
+import type { Edit, Film, NewClip, SourceRange } from '#film';
 
 import type { ArrangeActions, StoreTools } from './state';
 
@@ -19,15 +19,19 @@ export function createArrangeActions(tools: StoreTools): ArrangeActions {
   const { get, notify } = tools;
 
   return {
-    addToFilm: (id, { track, frame = get().frame }) => {
+    addToFilm: (id, { track, frame = get().frame, range }) => {
       const { film } = get().history;
       const source = film.sources.find((candidate) => candidate.id === id)!;
+      const part = range ?? {
+        in: 0,
+        out: source.frames ?? toFrames(STILL_SECONDS, film.rate),
+      };
       const isFace = film.tracks.some(
         (candidate) => candidate.id === track && candidate.kind === 'face',
       );
       const edits = isFace
-        ? createClip(film, source, frame)
-        : createPiece(film, source, { track, frame });
+        ? createClip(film, { source: id, ...part }, frame)
+        : createPiece(film, { source: id, ...part }, { track, frame });
 
       if (edits.length === 0) {
         notify('Put a clip on the Face layer first. Other layers follow it.');
@@ -52,28 +56,25 @@ export function createArrangeActions(tools: StoreTools): ArrangeActions {
 }
 
 /**
- * puts a source on the main lane
+ * puts a part of a source on the main lane
  * @param film film to change
- * @param source source to add
+ * @param clip part to add
  * @param frame film position, the clip goes to the nearest cut
  * @returns edits that add it
  */
-function createClip(film: Film, source: Source, frame: number): Edit[] {
+function createClip(film: Film, clip: NewClip, frame: number): Edit[] {
   const { clips } = getLayout(film);
   const index = clips.filter(
     ({ start, end }) => frame >= (start + end) / 2,
   ).length;
-  const out = source.frames ?? toFrames(STILL_SECONDS, film.rate);
 
-  return [
-    { type: 'addClips', index, clips: [{ source: source.id, in: 0, out }] },
-  ];
+  return [{ type: 'addClips', index, clips: [clip] }];
 }
 
 /**
- * puts a source on a layer beside the main lane
+ * puts a part of a source on a layer beside the main lane
  * @param film film to change
- * @param source source to add
+ * @param part part to add
  * @param position where it goes
  * @param position.track layer that receives it
  * @param position.frame film position it begins at
@@ -81,7 +82,7 @@ function createClip(film: Film, source: Source, frame: number): Edit[] {
  */
 function createPiece(
   film: Film,
-  source: Source,
+  part: SourceRange & { source: string },
   position: { track: string; frame: number },
 ): Edit[] {
   const { track, frame } = position;
@@ -94,9 +95,9 @@ function createPiece(
           piece: {
             ...anchor,
             track,
-            source: source.id,
-            in: 0,
-            length: source.frames ?? toFrames(STILL_SECONDS, film.rate),
+            source: part.source,
+            in: part.in,
+            length: part.out - part.in,
           },
         },
       ]

@@ -47,7 +47,10 @@ const cut = (current: Film, phrase: string): Film =>
   applyEdits(current, cutWords(current, transcripts, find(current, phrase)));
 
 const restore = (current: Film, phrase: string): Film =>
-  applyEdits(current, restoreWords(current, transcripts, find(current, phrase)));
+  applyEdits(
+    current,
+    restoreWords(current, transcripts, find(current, phrase)),
+  );
 
 const getRanges = ({ clips }: Film): number[][] =>
   clips.map((clip) => [clip.in, clip.out]);
@@ -74,7 +77,9 @@ describe('fn:listSourceWords', () => {
     // most of a long pause belongs to the word before it
     expect(words[6]!.out).toBe(words[7]!.heard.in - 4);
     expect(words.at(-1)!.out).toBe(words.at(-1)!.heard.out + 6);
-    expect(listSourceWords(film.sources[0]!, transcript, film.rate)).toBe(words);
+    expect(listSourceWords(film.sources[0]!, transcript, film.rate)).toBe(
+      words,
+    );
   });
 });
 
@@ -125,6 +130,32 @@ describe('fn:readScript', () => {
     ]);
   });
 
+  it('should put a passage that is cut out where the one before it ends', () => {
+    const getStarts = (current: Film): number[] =>
+      readScript(current, transcripts).map((item) =>
+        'words' in item ? item.start : -1,
+      );
+    const end = applyEdit(film, {
+      type: 'cutRanges',
+      source: 'source-1',
+      ranges: [{ in: 170, out: 600 }],
+    });
+    const [first] = getStarts(end);
+
+    // all three passages, of which only the first one is shown
+    expect(first).toBe(0);
+    expect(getStarts(end)).toEqual([0, 132, 132]);
+    expect(
+      getStarts(
+        applyEdit(film, {
+          type: 'cutRanges',
+          source: 'source-1',
+          ranges: [{ in: 10, out: 600 }],
+        }),
+      ),
+    ).toEqual([0, 0, 0]);
+  });
+
   it('should tell when a recording was not listened to', () => {
     const both = applyEdit(film, {
       type: 'addClips',
@@ -162,7 +193,11 @@ describe('fn:readScript', () => {
     expect(find(planned, 'it takes')).toMatchObject([{ frame: 2 }, {}]);
     expect(
       read(applyEdit(planned, { type: 'removeClip', clip: 'clip-1' })),
-    ).toEqual(['missing: Before.', 'missing: Now it takes one message.', 'missing: After.']);
+    ).toEqual([
+      'missing: Before.',
+      'missing: Now it takes one message.',
+      'missing: After.',
+    ]);
   });
 });
 
@@ -191,7 +226,9 @@ describe('fn:cutWords', () => {
 
   it('should leave no silence at the edge of a clip', () => {
     expect(
-      getRanges(cut(cut(film, 'Every week I'), 'you know.')).map(([start]) => start),
+      getRanges(cut(cut(film, 'Every week I'), 'you know.')).map(
+        ([start]) => start,
+      ),
     ).toEqual([74]);
     expect(getRanges(cut(film, 'you know.')).at(-1)![1]).toBeLessThan(400);
   });

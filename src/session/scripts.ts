@@ -35,6 +35,30 @@ export function getScript(film: Film, transcripts: Transcripts): Script {
 }
 
 /**
+ * finds where the marking begins and ends
+ * @param words all words of the script
+ * @param marking first and last word that were touched
+ * @returns positions in the script, nothing when the words are gone
+ */
+export function findMarkedSpan(
+  words: ScriptWord[],
+  marking?: Marking,
+): { first: number; last: number } | undefined {
+  if (!marking) {
+    return undefined;
+  }
+
+  const ends = [
+    findWord(words, marking.anchor),
+    findWord(words, marking.focus),
+  ];
+
+  return ends.includes(-1)
+    ? undefined
+    : { first: Math.min(...ends), last: Math.max(...ends) };
+}
+
+/**
  * finds the words that are marked
  * @param words all words of the script
  * @param marking first and last word that were touched
@@ -44,13 +68,9 @@ export function listMarkedWords(
   words: ScriptWord[],
   marking?: Marking,
 ): ScriptWord[] {
-  const ends = marking
-    ? [findWord(words, marking.anchor), findWord(words, marking.focus)]
-    : [];
+  const span = findMarkedSpan(words, marking);
 
-  return ends.length === 0 || ends.includes(-1)
-    ? []
-    : words.slice(Math.min(...ends), Math.max(...ends) + 1);
+  return span ? words.slice(span.first, span.last + 1) : [];
 }
 
 /**

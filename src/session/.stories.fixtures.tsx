@@ -9,8 +9,9 @@ import { SessionContext } from './use-session';
 
 import type { Decorator } from '@storybook/react-vite';
 
-import type { StudioBridge } from '#bridge';
+import type { Account, Spending, StudioBridge } from '#bridge';
 import type { Film, Source } from '#film';
+import type { Transcript } from '#speech';
 
 import type { SessionStore } from './state';
 
@@ -75,6 +76,34 @@ export const picture: Source = {
   hasSound: false,
 };
 
+/** seconds from one word to the next, of which most are heard */
+const WORD = { distance: 0.5, length: 0.42 };
+
+/** what is said in the recording of the face, two words in a second */
+const SPEECH = `Every week I lost um a morning to finding meetings.
+Can we do Tuesday? No, wait. Let me start again.
+Slot reads every calendar and offers the three best times.
+Is this on? I think the light is wrong, one moment.
+One message is enough. Try it today, it is free.
+And now something about the price, which I always forget.
+We should also show the calendar here, and the button, and maybe the team view as well, so that people see how it works. That was the whole text, I think.`;
+
+/** what is said and seen in the recording of the face */
+export const transcript: Transcript = {
+  version: 1,
+  language: 'en',
+  timing: 'exact',
+  words: SPEECH.split(/\s+/).map((word, index) => ({
+    shown: `${word} `,
+    start: index * WORD.distance,
+    end: index * WORD.distance + WORD.length,
+    ...(word === 'um' && { isFiller: true }),
+  })),
+  scenes: [
+    { start: 0, end: 60, seen: 'A person sits at a desk beside a window.' },
+  ],
+};
+
 /** film with something on every kind of layer */
 export const film: Film = applyEdits(createFilm('Slot launch film'), [
   ...[talk, screen, song, picture].map(
@@ -119,6 +148,13 @@ export const film: Film = applyEdits(createFilm('Slot launch film'), [
   },
 ]);
 
+const accounts: Account[] = [
+  { service: 'openai', isConnected: true },
+  { service: 'claude', isConnected: true },
+];
+
+const spending: Spending = { dollars: 1.84, limit: 20 };
+
 /**
  * imitates the desktop side
  * @param calls answers that differ from the usual ones
@@ -136,16 +172,10 @@ export function createBridge(calls: Partial<StudioBridge> = {}): StudioBridge {
     exportFilm: fn(async () => '/films/Slot launch film.mp4'),
     cancelExport: fn(),
     showFile: fn(),
-    listAccounts: fn<StudioBridge['listAccounts']>().mockResolvedValue([
-      { service: 'openai', isConnected: true },
-      { service: 'claude', isConnected: true },
-    ]),
+    listAccounts: fn(async () => [...accounts]),
     connectAccount: fn(),
     disconnectAccount: fn(),
-    readSpending: fn<StudioBridge['readSpending']>().mockResolvedValue({
-      dollars: 1.84,
-      limit: 20,
-    }),
+    readSpending: fn(async () => spending),
     openTranscript: fn(),
     transcribe: fn(),
     cancelTranscribe: fn(),
@@ -154,9 +184,7 @@ export function createBridge(calls: Partial<StudioBridge> = {}): StudioBridge {
     cancelThink: fn(),
     openTalk: fn(),
     saveTalk: fn(),
-    readPreferences: fn<StudioBridge['readPreferences']>().mockResolvedValue({
-      tools: {},
-    }),
+    readPreferences: fn(async () => ({ tools: {} })),
     savePreferences: fn(),
     allowDevice: fn(),
     listScreens: fn(),
@@ -170,6 +198,9 @@ export function createBridge(calls: Partial<StudioBridge> = {}): StudioBridge {
     ...calls,
   };
 }
+
+/** store of the story that was opened last, for what the window does not show */
+export const opened = {} as { store: SessionStore };
 
 /**
  * opens the example film around a story
@@ -187,8 +218,12 @@ export function withFilm(prepare?: (store: SessionStore) => void): Decorator {
       created.setState({
         previews: Object.fromEntries(film.sources.map(({ key }) => [key, 1])),
         levels: { [talk.key]: levels, [song.key]: levels },
+        transcripts: { [talk.key]: transcript },
+        accounts,
+        spending,
       });
       prepare?.(created);
+      opened.store = created;
 
       return created;
     });

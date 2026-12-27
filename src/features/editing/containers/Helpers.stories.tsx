@@ -1,6 +1,6 @@
-import { expect } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 
-import { withFilm } from '#stories';
+import { opened, withFilm } from '#stories';
 
 import { Helpers } from './Helpers';
 
@@ -23,6 +23,38 @@ export const Default: Story = {
 
     await expect(cut).toBeEnabled();
     await userEvent.click(cut);
+  },
+};
+
+export const FillerWords: Story = {
+  decorators: [withFilm()],
+  play: async ({ canvas, userEvent }) => {
+    const cut = canvas.getByRole('button', { name: 'Cut the filler words' });
+
+    await expect(canvas.getByText(/has 1 of them/)).toBeVisible();
+    await userEvent.click(cut);
+    await expect(canvas.getByText(/has none now/)).toBeVisible();
+    await expect(cut).toBeDisabled();
+  },
+};
+
+export const AskingEddy: Story = {
+  decorators: [
+    withFilm((store) => {
+      store.setState({ ask: fn(), isAssistantOpen: false });
+    }),
+  ],
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Make a first cut' }),
+    );
+
+    const { ask, isAssistantOpen } = opened.store.getState();
+
+    await expect(ask).toHaveBeenCalledWith(
+      expect.stringMatching(/^Make a first cut/),
+    );
+    await expect(isAssistantOpen).toBe(true);
   },
 };
 

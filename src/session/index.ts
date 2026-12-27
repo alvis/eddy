@@ -1,10 +1,21 @@
 export { anchorAt } from './anchor';
 export { getPlans } from './bench';
 export { removeSelection, splitAtPlayhead, stepToCut } from './commands';
-export { changeMarked, cutMarked, restoreMarked } from './script-commands';
+export {
+  changeMarked,
+  cutFillers,
+  cutMarked,
+  listFillers,
+  restoreMarked,
+} from './script-commands';
 export { getLayout } from './layouts';
 export { estimateListening } from './listening-actions';
-export { findWord, getScript, listMarkedWords } from './scripts';
+export {
+  findMarkedSpan,
+  findWord,
+  getScript,
+  listMarkedWords,
+} from './scripts';
 export { createSessionStore } from './session-store';
 export { selectFilm } from './state';
 export { findTopic } from './topic';

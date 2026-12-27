@@ -2,9 +2,10 @@ import { changeWords, cutWords, restoreWords } from '#speech';
 
 import { getScript, listMarkedWords } from './scripts';
 
+import type { Edit } from '#film';
 import type { ScriptWord } from '#speech';
 
-import type { SessionStore } from './state';
+import type { SessionState, SessionStore } from './state';
 
 /**
  * cuts the marked words out of the film
@@ -39,11 +40,84 @@ export function restoreMarked(store: SessionStore): void {
  */
 export function changeMarked(store: SessionStore, text: string): void {
   const { history, transcripts, edit } = store.getState();
+  const { film } = history;
   const words = listMarked(store);
+  const { items } = getScript(film, transcripts);
+  const passages = items.filter((item) => 'words' in item);
+  const line = passages.find((passage) => passage.words.includes(words[0]!))
+    ?.line?.id;
 
-  edit(changeWords(history.film, transcripts, { words, text }), {
-    label: `Wrote other words for ${count(words)}`,
+  // words of a line change the line, and others become one
+  const edits: Edit[] = line
+    ? [
+        {
+          type: 'changeLine',
+          line,
+          change: {
+            text: replaceWords(
+              passages
+                .filter((passage) => passage.line?.id === line)
+                .flatMap((passage) => passage.words),
+              words,
+              text,
+            ),
+          },
+        },
+      ]
+    : changeWords(film, transcripts, { words, text });
+
+  edit(edits, { label: `Wrote other words for ${count(words)}` });
+}
+
+/**
+ * finds fillers such as `um` that the film still shows
+ * @param state state of the store
+ * @returns words in the order of the script
+ */
+export function listFillers(
+  state: Pick<SessionState, 'history' | 'transcripts'>,
+): ScriptWord[] {
+  return getScript(state.history.film, state.transcripts).words.filter(
+    ({ isFiller, clip }) => isFiller && clip !== undefined,
+  );
+}
+
+/**
+ * cuts every filler out of the film
+ * @param store store of the open film
+ */
+export function cutFillers(store: SessionStore): void {
+  const { history, transcripts, edit } = store.getState();
+  const fillers = listFillers(store.getState());
+
+  edit(cutWords(history.film, transcripts, fillers), {
+    label: `Cut ${count(fillers)} that only fill`,
   });
+}
+
+/**
+ * writes other words into a text
+ * @param all words of the text
+ * @param replaced words that make room
+ * @param text words to put there
+ * @returns whole text without what is cut out
+ */
+function replaceWords(
+  all: ScriptWord[],
+  replaced: ScriptWord[],
+  text: string,
+): string {
+  return all
+    .filter((word) => word.clip !== undefined || word === replaced[0])
+    .map((word) =>
+      word === replaced[0]
+        ? `${text.trim()} `
+        : replaced.includes(word)
+          ? ''
+          : word.shown,
+    )
+    .join('')
+    .trim();
 }
 
 /**

@@ -15,6 +15,7 @@ const DEFAULT_SIZE = 16;
 const DRAWINGS = {
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  down: <path d="M6 9l6 6 6-6" />,
   film: (
     <>
       <rect height="14" rx="1.5" width="18" x="3" y="5" />
@@ -45,9 +46,35 @@ const DRAWINGS = {
   play: <path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none" />,
   plus: <path d="M12 5v14M5 12h14" />,
   previous: <path d="M14 5l-7 7 7 7" />,
+  record: <circle cx="12" cy="12" fill="currentColor" r="6" stroke="none" />,
   redo: <path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6" />
+      <path d="M16 16l4.5 4.5" />
+    </>
+  ),
+  send: <path d="M12 19V5M6 11l6-6 6 6" />,
   sound: <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4" />,
   split: <path d="M12 3v18M8 7l-4 5 4 5M16 7l4 5-4 5" />,
+  stop: (
+    <rect
+      fill="currentColor"
+      height="10"
+      rx="1.5"
+      stroke="none"
+      width="10"
+      x="7"
+      y="7"
+    />
+  ),
+  tools: (
+    <>
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="15" cy="7" r="2.2" />
+      <circle cx="9" cy="17" r="2.2" />
+    </>
+  ),
   trash: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />,
   undo: <path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" />,
   unlocked: (

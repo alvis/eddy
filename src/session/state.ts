@@ -2,7 +2,7 @@ import type { StoreApi } from 'zustand/vanilla';
 
 import type { Permission, Preferences, Talk } from '#assistant';
 import type { Account, Service, Spending, StudioBridge } from '#bridge';
-import type { Edit, Film, History, Span, Step } from '#film';
+import type { Edit, Film, History, SourceRange, Span, Step } from '#film';
 import type { Transcripts } from '#speech';
 
 /** thing in the timeline that the bench shows */
@@ -177,8 +177,11 @@ export interface SuggestionActions {
 
 /** ways to fill and to tighten the film */
 export interface ArrangeActions {
-  /** puts a source on a layer, at the playhead unless told otherwise */
-  addToFilm: (source: string, place: { track: string; frame?: number }) => void;
+  /** puts a source or a part of it on a layer, at the playhead unless told otherwise */
+  addToFilm: (
+    source: string,
+    place: { track: string; frame?: number; range?: SourceRange },
+  ) => void;
   /** takes the silent parts of every recording out */
   cutPauses: () => void;
 }

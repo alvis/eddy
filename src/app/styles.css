@@ -1,10 +1,14 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/literata';
 
 @source '../';
 
 @theme {
   --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+
+  /* words that somebody says */
+  --font-read: 'Literata Variable', Georgia, serif;
 
   /* neutral grays, so the colors of a film can be judged */
   --color-ground: #0c0c0d;
