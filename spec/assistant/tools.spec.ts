@@ -597,6 +597,18 @@ describe('working on the main lane', () => {
     );
     expect(inside.title).toBe('Add a part of talk.mov');
     expect(inside.frame).toBeGreaterThan(0);
+    // a place beside the end of a clip needs no split
+    const { film: cut } = use('cut_part', part({ second: 6 }, { second: 20 }));
+    const beside = use(
+      'add_clip',
+      { ...strong, after: say1(6, 'morning') },
+      createBench(cut),
+    );
+
+    expect(beside.edits).toHaveLength(1);
+    expect(read(beside.film)).toBe(
+      'Every week I lost um a morning. Now it takes one message.',
+    );
     expect(() =>
       use('add_clip', { ...strong, after: say1(0, 'Every') }, bench),
     ).toThrow('does not show this moment of talk.mov');

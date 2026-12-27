@@ -53,10 +53,27 @@ describe('fn:think', () => {
         fallbacks: 'default',
       },
       headers: {
-        authorization: 'Bearer secret',
+        'authorization': 'Bearer secret',
         'anthropic-beta': expect.stringContaining('server-side-fallback'),
       },
     });
+  });
+
+  it('should work out the price when nothing is remembered', async () => {
+    const [start, ...rest] = answerAsClaude([]);
+    const usage = {
+      input_tokens: 1000,
+      cache_read_input_tokens: null,
+      cache_creation_input_tokens: null,
+      output_tokens: 1,
+    };
+    const message = { ...(start!.message as object), usage };
+
+    await fakeServices(() => ({
+      events: [{ type: 'message_start', message }, ...rest],
+    }));
+
+    expect((await think(request, options)).dollars).toBeCloseTo(0.009);
   });
 
   it('should stop when it is told to', async () => {

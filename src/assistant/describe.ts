@@ -66,7 +66,7 @@ export function describeSource(
   source: Source,
   words: SourceWord[],
 ): string {
-  const scenes = bench.transcripts[source.key]?.scenes ?? [];
+  const { scenes } = bench.transcripts[source.key]!;
   const from = words.at(0)?.in ?? 0;
   const to = words.at(-1)?.out ?? Infinity;
 

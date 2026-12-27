@@ -13,12 +13,18 @@ export interface FakeRequest {
   body: any;
 }
 
+/** piece of news in a stream */
+export interface ServiceEvent {
+  type: string;
+  [name: string]: unknown;
+}
+
 /** answer of the service, JSON unless it is written as events */
 export interface FakeAnswer {
   status?: number;
   json?: unknown;
   /** events of a stream, sent one after the other */
-  events?: Array<{ type: string }>;
+  events?: ServiceEvent[];
   /** keeps the stream open after its events */
   isEndless?: boolean;
 }
@@ -83,7 +89,7 @@ export function answerAsClaude(
   reason = blocks.some(({ type }) => type === 'tool_use')
     ? 'tool_use'
     : 'end_turn',
-): Array<{ type: string }> {
+): ServiceEvent[] {
   const message = {
     id: 'answer',
     type: 'message',
@@ -109,7 +115,7 @@ export function answerAsClaude(
       usage: { output_tokens: 250 },
     },
     { type: 'message_stop' },
-  ] as Array<{ type: string }>;
+  ];
 }
 
 /**
@@ -118,7 +124,7 @@ export function answerAsClaude(
  * @param index its place in the answer
  * @returns events that build it
  */
-function writeBlock(block: ThoughtBlock, index: number): object[] {
+function writeBlock(block: ThoughtBlock, index: number): ServiceEvent[] {
   const { start, delta } = {
     fallback: () => ({ start: block, delta: undefined }),
     text: ({ text }: { text: string }) => ({

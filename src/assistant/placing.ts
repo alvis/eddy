@@ -31,9 +31,6 @@ export interface LayerWish {
   title: string;
 }
 
-/** time a still picture is shown when nothing else is said, in seconds */
-const STILL_SECONDS = 5;
-
 /**
  * finds something on a layer
  * @param film film to look in
@@ -72,9 +69,10 @@ export function addToLayer(
   const { clip, at, frame: start } = findInFilm(bench, wish.at);
   const first = source.frames ? toFrames(from, film.rate) : 0;
   const available = getAvailableFrames(source) - first;
-  const wanted =
-    seconds ?? (source.frames === undefined ? STILL_SECONDS : Infinity);
-  const length = Math.min(available, toFrames(wanted, film.rate));
+  const length = Math.min(
+    available,
+    seconds === undefined ? Infinity : toFrames(seconds, film.rate),
+  );
 
   if (length <= 0) {
     throw new ToolError(`${source.id} is over before second ${from}.`);
