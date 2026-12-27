@@ -301,7 +301,10 @@ async function placeParts(
       {
         words: heardWords,
         stretch,
-        heard: await wordModel?.hear(cutSound(sound, toSpan(stretch))),
+        // the words are worth more than their exact times
+        heard: await wordModel
+          ?.hear(cutSound(sound, toSpan(stretch)))
+          .catch(() => undefined),
       },
       levels,
     );
