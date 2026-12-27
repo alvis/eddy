@@ -1,7 +1,7 @@
 import type { StoreApi } from 'zustand/vanilla';
 
 import type { StudioBridge } from '#bridge';
-import type { Edit, Film, History } from '#film';
+import type { Edit, Film, History, Step } from '#film';
 
 /** thing in the timeline that the bench shows */
 export interface Selection {
@@ -17,7 +17,7 @@ export type ExportState =
   | { status: 'failed'; reason: string };
 
 /** film that is open, and how the window looks at it */
-export interface EditingState {
+export interface SessionState {
   /** folder of the film */
   id: string;
   history: History;
@@ -42,8 +42,8 @@ export interface EditingState {
 
 /** changes of the film */
 export interface HistoryActions {
-  /** changes the film as one step */
-  edit: (edits: Edit[], label?: string) => void;
+  /** changes the film as one step, made by the person unless told otherwise */
+  edit: (edits: Edit[], step?: Partial<Pick<Step, 'author' | 'label'>>) => void;
   /** shows a change without making it yet */
   tryEdits: (edits: Edit[]) => void;
   /** makes the change that is shown, or drops it */
@@ -87,19 +87,19 @@ export interface ExportActions {
 }
 
 /** what can be done with an open film */
-export type EditingActions = ArrangeActions &
+export type SessionActions = ArrangeActions &
   ExportActions &
   FootageActions &
   HistoryActions &
   ViewActions;
 
 /** store of an open film */
-export type EditingStore = StoreApi<EditingActions & EditingState>;
+export type SessionStore = StoreApi<SessionActions & SessionState>;
 
 /** what the actions work with */
 export interface StoreTools {
-  get: EditingStore['getState'];
-  set: EditingStore['setState'];
+  get: SessionStore['getState'];
+  set: SessionStore['setState'];
   bridge: StudioBridge;
   /** tells the person what went wrong */
   notify: (reason: unknown) => void;
@@ -111,7 +111,7 @@ export interface StoreTools {
  * @returns film with the change that is being dragged
  */
 export function selectFilm(
-  state: Pick<EditingState, 'draft' | 'history'>,
+  state: Pick<SessionState, 'draft' | 'history'>,
 ): Film {
   return state.draft?.film ?? state.history.film;
 }

@@ -6,14 +6,14 @@ import {
   removeSelection,
   splitAtPlayhead,
   stepToCut,
-} from '../../../src/features/editing/stores/commands';
-import { createEditingStore } from '../../../src/features/editing/stores/editing-store';
+  createSessionStore,
+} from '#session';
 
-import { film } from '../../film/fixtures';
+import { film } from '../film/fixtures';
 
 import type { StudioBridge } from '#bridge';
 
-import type { EditingStore } from '../../../src/features/editing/stores/state';
+import type { SessionStore } from '#session';
 
 /** one second of speech, two of silence and one of speech, in hundredths */
 const levels = new Uint8Array(400).fill(200).fill(20, 100, 300);
@@ -55,14 +55,14 @@ const announce = (name: string, event: unknown): void => {
 };
 
 describe('open film', () => {
-  let store: EditingStore;
+  let store: SessionStore;
 
   beforeEach(() => {
     vi.stubGlobal(
       'fetch',
       vi.fn<typeof fetch>(async () => new Response(levels)),
     );
-    store = createEditingStore({ id: 'Launch', film }, bridge);
+    store = createSessionStore({ id: 'Launch', film }, bridge);
   });
 
   afterEach(() => {
@@ -70,7 +70,7 @@ describe('open film', () => {
     vi.clearAllMocks();
   });
 
-  describe('fn:createEditingStore', () => {
+  describe('fn:createSessionStore', () => {
     describe('changing the film', () => {
       it('should make one step, save it and take it back', async () => {
         const { edit, undo, redo } = store.getState();
@@ -174,7 +174,7 @@ describe('open film', () => {
       });
 
       it('should not play an empty film', () => {
-        const empty = createEditingStore(
+        const empty = createSessionStore(
           { id: 'Empty', film: createFilm('Empty') },
           bridge,
         );
@@ -297,7 +297,7 @@ describe('open film', () => {
       });
 
       it('should ask for a clip before other layers', () => {
-        const empty = createEditingStore(
+        const empty = createSessionStore(
           {
             id: 'Empty',
             film: applyEdit(createFilm('Empty'), {
@@ -420,7 +420,7 @@ describe('open film', () => {
     });
 
     it('should do nothing in an empty film', () => {
-      const empty = createEditingStore(
+      const empty = createSessionStore(
         { id: 'Empty', film: createFilm('Empty') },
         bridge,
       );

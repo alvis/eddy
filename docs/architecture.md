@@ -10,10 +10,11 @@
 | `src/render`     | Writes the finished film with ffmpeg                      | `film`, `media`                |
 | `src/desktop`    | The Electron main process: files, settings, calls         | all above                      |
 | `src/components` | Buttons, sliders and icons without knowledge of films     | nothing                        |
-| `src/features`   | The home screen and the editor                            | `components`, `film`, `bridge` |
-| `src/app`        | The window that joins the features                        | `features`                     |
+| `src/session`    | The film that is open in the window: history and playhead | `film`, `bridge`               |
+| `src/features`   | The home screen and the editor                            | all of the window above        |
+| `src/app`        | The window that joins the features                        | `session`, `features`          |
 
-A feature never imports another feature. The window has no access to Node.js: it only reaches the calls in `src/bridge/api.ts` and preview files through the `eddy-media:` scheme.
+A feature never imports another feature. What several of them need of the open film is in `src/session`. The window has no access to Node.js: it only reaches the calls in `src/bridge/api.ts` and preview files through the `eddy-media:` scheme.
 
 ## The film
 

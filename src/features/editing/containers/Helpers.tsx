@@ -1,6 +1,6 @@
 import { Button } from '#components/primitives/Button';
 
-import { useEditing, useEditingStore, useFilm } from '../hooks/useEditing';
+import { useSession, useSessionStore, useFilm } from '#session';
 
 import type { ComponentPropsWithoutRef, FC } from 'react';
 
@@ -14,8 +14,8 @@ export type HelpersProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'>;
  */
 export const Helpers: FC<HelpersProps> = (props) => {
   const { film } = useFilm();
-  const { cutPauses } = useEditingStore().getState();
-  const isReady = useEditing(({ levels }) =>
+  const { cutPauses } = useSessionStore().getState();
+  const isReady = useSession(({ levels }) =>
     film.clips.some(({ source: id }) =>
       film.sources.some((source) => source.id === id && levels[source.key]),
     ),

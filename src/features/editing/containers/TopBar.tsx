@@ -2,7 +2,7 @@ import { Button } from '#components/primitives/Button';
 import { IconButton } from '#components/primitives/IconButton';
 import { formatTime } from '#film';
 
-import { useEditing, useEditingStore, useFilm } from '../hooks/useEditing';
+import { useSession, useSessionStore, useFilm } from '#session';
 
 import type { ComponentPropsWithoutRef, FC } from 'react';
 
@@ -28,8 +28,8 @@ const CURRENT = 'Edit';
  */
 export const TopBar: FC<TopBarProps> = ({ onLeave, ...headerProps }) => {
   const { film, layout } = useFilm();
-  const { edit, exportFilm } = useEditingStore().getState();
-  const isExporting = useEditing(({ exporting }) => exporting !== undefined);
+  const { edit, exportFilm } = useSessionStore().getState();
+  const isExporting = useSession(({ exporting }) => exporting !== undefined);
 
   return (
     <header

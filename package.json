@@ -13,6 +13,7 @@
   "imports": {
     "#components/*": "./src/components/*/index.ts",
     "#features/*": "./src/features/*/index.ts",
+    "#stories": "./src/session/.stories.fixtures.tsx",
     "#*": "./src/*/index.ts"
   },
   "main": "out/main/main.js",

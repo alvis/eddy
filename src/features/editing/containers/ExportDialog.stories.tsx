@@ -1,6 +1,6 @@
 import { expect, fn } from 'storybook/test';
 
-import { withFilm } from '../.stories.fixtures';
+import { withFilm } from '#stories';
 
 import { ExportDialog } from './ExportDialog';
 

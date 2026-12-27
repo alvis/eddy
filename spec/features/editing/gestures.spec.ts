@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { applyEdits, createFilm } from '#film';
 
-import { anchorAt } from '../../../src/features/editing/timeline/anchor';
+import { anchorAt } from '#session';
+
 import {
   dragClip,
   dragClipEdge,

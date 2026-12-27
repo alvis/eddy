@@ -1,10 +1,10 @@
 import { isSoundTrack } from '#film';
 
+import { useSession, useSessionStore, useFilm, getLayout } from '#session';
+
 import { Block } from '../components/Block';
 import { Waveform } from '../components/Waveform';
 import { useDrag } from '../hooks/useDrag';
-import { useEditing, useEditingStore, useFilm } from '../hooks/useEditing';
-import { getLayout } from '../stores/layouts';
 import { dragPiece, dragPieceEdge, snap } from '../timeline/gestures';
 import { findTrackAt, LANE_COLORS, LANE_HEIGHTS } from '../timeline/lanes';
 
@@ -34,9 +34,9 @@ export const PieceLane: FC<LaneProps> = ({
   ...divProps
 }) => {
   const { film, layout } = useFilm();
-  const store = useEditingStore();
-  const selection = useEditing((state) => state.selection);
-  const levels = useEditing((state) => state.levels);
+  const store = useSessionStore();
+  const selection = useSession((state) => state.selection);
+  const levels = useSession((state) => state.levels);
   const drag = useDrag();
   const { select, tryEdits, finishDraft } = store.getState();
   const isSound = isSoundTrack(track);

@@ -1,7 +1,8 @@
 import { Button } from '#components/primitives/Button';
 
+import { useSession, useSessionStore, useFilm } from '#session';
+
 import { SourceCard } from '../components/SourceCard';
-import { useEditing, useEditingStore, useFilm } from '../hooks/useEditing';
 
 import type { ComponentPropsWithoutRef, FC } from 'react';
 
@@ -24,9 +25,9 @@ const PLACES: Record<Source['kind'], Array<Track['kind']>> = {
  */
 export const Library: FC<LibraryProps> = (props) => {
   const { film } = useFilm();
-  const store = useEditingStore();
-  const previews = useEditing((state) => state.previews);
-  const importing = useEditing((state) => state.importing);
+  const store = useSessionStore();
+  const previews = useSession((state) => state.previews);
+  const importing = useSession((state) => state.importing);
   const { chooseFootage, addToFilm } = store.getState();
 
   return (

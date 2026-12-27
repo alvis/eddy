@@ -1,7 +1,8 @@
 import { Slider } from '#components/primitives/Slider';
 
+import { useFilm } from '#session';
+
 import { useDraftEdit } from '../hooks/useDraftEdit';
-import { useFilm } from '../hooks/useEditing';
 
 import type { FC } from 'react';
 

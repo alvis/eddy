@@ -2,7 +2,7 @@ import { expect, fn } from 'storybook/test';
 
 import { createFilm, startHistory } from '#film';
 
-import { withFilm } from '../.stories.fixtures';
+import { withFilm } from '#stories';
 
 import { TopBar } from './TopBar';
 

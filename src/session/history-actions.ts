@@ -33,15 +33,16 @@ export function createHistoryActions(tools: StoreTools): HistoryActions {
   };
 
   return {
-    edit: (edits, label) => {
+    edit: (edits, step) => {
       const { history } = get();
       const last = edits.at(-1);
 
       if (last) {
         change(
           recordStep(history, applyEdits(history.film, edits), {
-            label: label ?? describeEdit(history.film, last),
+            label: describeEdit(history.film, last),
             author: 'you',
+            ...step,
           }),
         );
       }

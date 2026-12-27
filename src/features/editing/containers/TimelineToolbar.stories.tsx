@@ -2,7 +2,7 @@ import { expect, fireEvent } from 'storybook/test';
 
 import { createFilm, startHistory } from '#film';
 
-import { withFilm } from '../.stories.fixtures';
+import { withFilm } from '#stories';
 
 import { TimelineToolbar } from './TimelineToolbar';
 

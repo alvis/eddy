@@ -1,6 +1,6 @@
 import { expect } from 'storybook/test';
 
-import { picture, talk } from '../.stories.fixtures';
+import { picture, talk } from '#stories';
 
 import { Thumbnails } from './Thumbnails';
 

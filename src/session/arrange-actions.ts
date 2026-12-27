@@ -1,6 +1,6 @@
 import { findPauses, findSilences, toFrames } from '#film';
 
-import { anchorAt } from '../timeline/anchor';
+import { anchorAt } from './anchor';
 
 import { getLayout } from './layouts';
 
@@ -45,7 +45,9 @@ export function createArrangeActions(tools: StoreTools): ArrangeActions {
         notify('There are no pauses left to cut.');
       }
 
-      get().edit(edits, count === 1 ? 'Cut a pause' : `Cut ${count} pauses`);
+      get().edit(edits, {
+        label: count === 1 ? 'Cut a pause' : `Cut ${count} pauses`,
+      });
     },
   };
 }

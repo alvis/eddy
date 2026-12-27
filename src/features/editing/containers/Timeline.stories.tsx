@@ -1,9 +1,10 @@
 import { expect, fireEvent } from 'storybook/test';
 
-import { picture, withFilm } from '../.stories.fixtures';
+import { useSession } from '#session';
+import { picture, withFilm } from '#stories';
+
 import { SOURCE_DRAG_TYPE } from '../components/SourceCard';
 import { drag } from '../dragging.stories.helpers';
-import { useEditing } from '../hooks/useEditing';
 
 import { Timeline } from './Timeline';
 
@@ -15,7 +16,7 @@ import type { FC } from 'react';
  * @returns rendered element
  */
 const Position: FC = () => (
-  <output>{useEditing((state) => state.frame)}</output>
+  <output>{useSession((state) => state.frame)}</output>
 );
 
 /** one pixel for each frame */

@@ -2,7 +2,7 @@ import { expect } from 'storybook/test';
 
 import { createFilm, startHistory } from '#film';
 
-import { talk, withFilm } from '../.stories.fixtures';
+import { talk, withFilm } from '#stories';
 
 import { Library } from './Library';
 

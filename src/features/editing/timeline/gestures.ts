@@ -1,8 +1,6 @@
 import { getAvailableFrames } from '#film';
 
-import { getLayout } from '../stores/layouts';
-
-import { anchorAt } from './anchor';
+import { getLayout, anchorAt } from '#session';
 
 import type { Edit, Film } from '#film';
 

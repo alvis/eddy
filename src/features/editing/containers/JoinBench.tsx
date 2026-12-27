@@ -2,8 +2,9 @@ import { Segments } from '#components/primitives/Segments';
 import { Slider } from '#components/primitives/Slider';
 import { toFrames, toSeconds } from '#film';
 
+import { useSessionStore, useFilm } from '#session';
+
 import { useDraftEdit } from '../hooks/useDraftEdit';
-import { useEditingStore, useFilm } from '../hooks/useEditing';
 
 import type { FC } from 'react';
 
@@ -39,7 +40,7 @@ const MIN_FRAMES = 4;
  */
 export const JoinBench: FC<BenchPartProps> = ({ id, ...divProps }) => {
   const { film } = useFilm();
-  const { edit } = useEditingStore().getState();
+  const { edit } = useSessionStore().getState();
   const { tryEdit, keep } = useDraftEdit();
   const join = film.clips.find((clip) => clip.id === id)?.join;
 

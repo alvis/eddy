@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import { Button } from '#components/primitives/Button';
 
-import { useEditing, useEditingStore } from '../hooks/useEditing';
+import { useSession, useSessionStore } from '#session';
 
 import type { ComponentPropsWithoutRef, FC } from 'react';
 
@@ -27,8 +27,8 @@ export const ExportDialog: FC<ExportDialogProps> = ({
   ...dialogProps
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const exporting = useEditing((state) => state.exporting);
-  const { cancelExport, closeExport } = useEditingStore().getState();
+  const exporting = useSession((state) => state.exporting);
+  const { cancelExport, closeExport } = useSessionStore().getState();
   const isOpen = exporting !== undefined;
 
   useEffect(() => {

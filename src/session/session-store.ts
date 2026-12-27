@@ -11,7 +11,7 @@ import { createViewActions } from './view-actions';
 
 import type { OpenedFilm, StudioBridge } from '#bridge';
 
-import type { EditingStore, StoreTools } from './state';
+import type { SessionStore, StoreTools } from './state';
 
 /** pixels for one second when a film is opened */
 const DEFAULT_SCALE = 24;
@@ -22,10 +22,10 @@ const DEFAULT_SCALE = 24;
  * @param bridge calls to the desktop side
  * @returns store with everything the window shows and does
  */
-export function createEditingStore(
+export function createSessionStore(
   opened: OpenedFilm,
   bridge: StudioBridge,
-): EditingStore {
+): SessionStore {
   return createStore((set, get) => {
     const tools: StoreTools = {
       set,

@@ -2,26 +2,22 @@ import { createContext, use } from 'react';
 
 import { useStore } from 'zustand';
 
-import { getLayout } from '../stores/layouts';
-import { selectFilm } from '../stores/state';
+import { getLayout } from './layouts';
+import { selectFilm } from './state';
 
 import type { Film, FilmLayout } from '#film';
 
-import type {
-  EditingActions,
-  EditingState,
-  EditingStore,
-} from '../stores/state';
+import type { SessionActions, SessionState, SessionStore } from './state';
 
 /** store of the film that is open */
-export const EditingContext = createContext<EditingStore | null>(null);
+export const SessionContext = createContext<SessionStore | null>(null);
 
 /**
  * finds the store of the open film
  * @returns store for reading outside of rendering
  */
-export function useEditingStore(): EditingStore {
-  const store = use(EditingContext);
+export function useSessionStore(): SessionStore {
+  const store = use(SessionContext);
 
   if (!store) {
     throw new Error('this part of the window needs an open film');
@@ -35,10 +31,10 @@ export function useEditingStore(): EditingStore {
  * @param select picks what is needed
  * @returns picked value
  */
-export function useEditing<T>(
-  select: (state: EditingActions & EditingState) => T,
+export function useSession<T>(
+  select: (state: SessionActions & SessionState) => T,
 ): T {
-  return useStore(useEditingStore(), select);
+  return useStore(useSessionStore(), select);
 }
 
 /**
@@ -46,7 +42,7 @@ export function useEditing<T>(
  * @returns film with its layout
  */
 export function useFilm(): { film: Film; layout: FilmLayout } {
-  const film = useEditing(selectFilm);
+  const film = useSession(selectFilm);
 
   return { film, layout: getLayout(film) };
 }

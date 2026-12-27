@@ -1,6 +1,6 @@
 import { expect, fireEvent, fn, waitFor } from 'storybook/test';
 
-import { createBridge, film } from '../.stories.fixtures';
+import { createBridge, film } from '#stories';
 
 import { EditingWorkspace } from './EditingWorkspace';
 

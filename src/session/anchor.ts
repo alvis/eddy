@@ -1,6 +1,6 @@
 import { findClipAt } from '#film';
 
-import { getLayout } from '../stores/layouts';
+import { getLayout } from './layouts';
 
 import type { Film } from '#film';
 

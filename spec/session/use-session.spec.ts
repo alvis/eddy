@@ -3,13 +3,13 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { useEditingStore } from '../../../src/features/editing/hooks/useEditing';
+import { useSessionStore } from '#session';
 
 import type { FC } from 'react';
 
-describe('fn:useEditingStore', () => {
+describe('fn:useSessionStore', () => {
   it('should explain that a film has to be open', () => {
-    const Lost: FC = () => useEditingStore().getState().id;
+    const Lost: FC = () => useSessionStore().getState().id;
 
     expect(() => renderToString(createElement(Lost))).toThrow('open film');
   });

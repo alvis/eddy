@@ -2,16 +2,14 @@ import { useEffect, useRef } from 'react';
 
 import { toSeconds } from '#film';
 
+import { getLayout, selectFilm, useSessionStore } from '#session';
+
 import { planPlayback } from '../playback/plan';
 import { FilmPlayer } from '../playback/player';
-import { getLayout } from '../stores/layouts';
-import { selectFilm } from '../stores/state';
-
-import { useEditingStore } from './useEditing';
 
 import type { RefObject } from 'react';
 
-import type { EditingStore } from '../stores/state';
+import type { SessionStore } from '#session';
 
 const MILLISECONDS = 1000;
 
@@ -21,7 +19,7 @@ const MILLISECONDS = 1000;
  */
 export function useFilmPlayer(): RefObject<HTMLDivElement | null> {
   const hostRef = useRef<HTMLDivElement>(null);
-  const store = useEditingStore();
+  const store = useSessionStore();
 
   useEffect(() => {
     const show = (): void => {
@@ -62,7 +60,7 @@ export function useFilmPlayer(): RefObject<HTMLDivElement | null> {
  * @param store store of the open film
  * @returns way to stop
  */
-function runClock(store: EditingStore): () => void {
+function runClock(store: SessionStore): () => void {
   let start: { frame: number; time: number } | undefined;
   let last = 0;
   let request = 0;

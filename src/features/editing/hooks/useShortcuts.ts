@@ -4,13 +4,12 @@ import {
   splitAtPlayhead,
   removeSelection,
   stepToCut,
-} from '../stores/commands';
-import { getLayout } from '../stores/layouts';
-import { selectFilm } from '../stores/state';
+  getLayout,
+  selectFilm,
+  useSessionStore,
+} from '#session';
 
-import { useEditingStore } from './useEditing';
-
-import type { EditingStore } from '../stores/state';
+import type { SessionStore } from '#session';
 
 /** frames that an arrow key moves together with Shift */
 const LARGE_STEP = 10;
@@ -23,7 +22,7 @@ const WRITING = 'input:not([type="range"]), textarea, [contenteditable]';
 
 /** lets the person edit with the keyboard */
 export function useShortcuts(): void {
-  const store = useEditingStore();
+  const store = useSessionStore();
 
   useEffect(() => {
     // a clicked button keeps the focus, yet Space is meant to play the film then
@@ -75,7 +74,7 @@ export function useShortcuts(): void {
  * @returns command, or nothing when the key has none
  */
 function findCommand(
-  store: EditingStore,
+  store: SessionStore,
   event: KeyboardEvent,
 ): (() => void) | undefined {
   const { key, shiftKey, metaKey, ctrlKey } = event;
@@ -98,7 +97,7 @@ function findCommand(
  * @returns commands by key
  */
 function createMoveCommands(
-  store: EditingStore,
+  store: SessionStore,
   step: number,
 ): Record<string, () => void> {
   const state = store.getState();
@@ -134,7 +133,7 @@ function createMoveCommands(
  * @param store store of the open film
  * @returns commands by key
  */
-function createEditCommands(store: EditingStore): Record<string, () => void> {
+function createEditCommands(store: SessionStore): Record<string, () => void> {
   const { scale, select, setScale } = store.getState();
 
   const remove = (): void => {

@@ -1,7 +1,7 @@
+import { useSession, useSessionStore, useFilm, stepToCut } from '#session';
+
 import { Transport } from '../components/Transport';
-import { useEditing, useEditingStore, useFilm } from '../hooks/useEditing';
 import { useFilmPlayer } from '../hooks/useFilmPlayer';
-import { stepToCut } from '../stores/commands';
 
 import type { ComponentPropsWithoutRef, FC } from 'react';
 
@@ -17,11 +17,11 @@ const PERCENT = 100;
  */
 export const Viewer: FC<ViewerProps> = (props) => {
   const hostRef = useFilmPlayer();
-  const store = useEditingStore();
+  const store = useSessionStore();
   const { film, layout } = useFilm();
-  const frame = useEditing((state) => state.frame);
-  const isPlaying = useEditing((state) => state.isPlaying);
-  const isWaiting = useEditing(({ previews }) =>
+  const frame = useSession((state) => state.frame);
+  const isPlaying = useSession((state) => state.isPlaying);
+  const isWaiting = useSession(({ previews }) =>
     layout.clips.some(({ source }) => previews[source.key] !== 1),
   );
   const { width, height } = film.size;

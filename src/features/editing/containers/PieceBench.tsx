@@ -3,8 +3,9 @@ import { Segments } from '#components/primitives/Segments';
 import { Slider } from '#components/primitives/Slider';
 import { isSoundTrack, toFrames, toSeconds } from '#film';
 
+import { useSessionStore, useFilm } from '#session';
+
 import { useDraftEdit } from '../hooks/useDraftEdit';
-import { useEditingStore, useFilm } from '../hooks/useEditing';
 
 import type { FC } from 'react';
 
@@ -39,7 +40,7 @@ const FADES = [
  */
 export const PieceBench: FC<BenchPartProps> = ({ id, ...divProps }) => {
   const { film } = useFilm();
-  const { edit } = useEditingStore().getState();
+  const { edit } = useSessionStore().getState();
   const { tryEdit, keep } = useDraftEdit();
   const piece = film.pieces.find((candidate) => candidate.id === id)!;
   const source = film.sources.find(({ id: key }) => key === piece.source)!;

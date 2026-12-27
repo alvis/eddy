@@ -1,5 +1,6 @@
+import { useSession, useFilm } from '#session';
+
 import { Waveform } from '../components/Waveform';
-import { useEditing, useFilm } from '../hooks/useEditing';
 import { LANE_HEIGHTS } from '../timeline/lanes';
 
 import type { FC } from 'react';
@@ -21,7 +22,7 @@ export const VoiceLane: FC<LaneProps> = ({
   ...divProps
 }) => {
   const { film, layout } = useFilm();
-  const levels = useEditing((state) => state.levels);
+  const levels = useSession((state) => state.levels);
 
   return (
     <div

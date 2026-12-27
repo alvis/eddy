@@ -4,15 +4,15 @@ import { fn } from 'storybook/test';
 
 import { applyEdits, createFilm } from '#film';
 
-import { EditingContext } from './hooks/useEditing';
-import { createEditingStore } from './stores/editing-store';
+import { createSessionStore } from './session-store';
+import { SessionContext } from './use-session';
 
 import type { Decorator } from '@storybook/react-vite';
 
 import type { StudioBridge } from '#bridge';
 import type { Film, Source } from '#film';
 
-import type { EditingStore } from './stores/state';
+import type { SessionStore } from './state';
 
 /** a voice, in hundredths of a second and in steps of loudness */
 const VOICE = {
@@ -147,10 +147,10 @@ export function createBridge(calls: Partial<StudioBridge> = {}): StudioBridge {
  * @param prepare changes the film before the story begins
  * @returns decorator
  */
-export function withFilm(prepare?: (store: EditingStore) => void): Decorator {
+export function withFilm(prepare?: (store: SessionStore) => void): Decorator {
   return (Story) => {
     const [store] = useState(() => {
-      const created = createEditingStore(
+      const created = createSessionStore(
         { id: film.name, film },
         createBridge(),
       );
@@ -165,9 +165,9 @@ export function withFilm(prepare?: (store: EditingStore) => void): Decorator {
     });
 
     return (
-      <EditingContext value={store}>
+      <SessionContext value={store}>
         <Story />
-      </EditingContext>
+      </SessionContext>
     );
   };
 }

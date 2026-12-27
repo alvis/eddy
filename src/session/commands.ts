@@ -5,7 +5,7 @@ import { selectFilm } from './state';
 
 import type { Edit } from '#film';
 
-import type { EditingStore, Selection } from './state';
+import type { SessionStore, Selection } from './state';
 
 /** edit that removes each kind of thing */
 const REMOVALS: Record<Selection['kind'], (id: string) => Edit> = {
@@ -20,7 +20,7 @@ const REMOVALS: Record<Selection['kind'], (id: string) => Edit> = {
  * cuts the clip under the playhead in two
  * @param store store of the open film
  */
-export function splitAtPlayhead(store: EditingStore): void {
+export function splitAtPlayhead(store: SessionStore): void {
   const { frame, history, edit } = store.getState();
   const placed = findClipAt(getLayout(history.film), frame);
 
@@ -41,7 +41,7 @@ export function splitAtPlayhead(store: EditingStore): void {
  * removes what is selected
  * @param store store of the open film
  */
-export function removeSelection(store: EditingStore): void {
+export function removeSelection(store: SessionStore): void {
   const { selection, edit } = store.getState();
 
   if (selection) {
@@ -54,7 +54,7 @@ export function removeSelection(store: EditingStore): void {
  * @param store store of the open film
  * @param direction 1 for the next one, -1 for the one before
  */
-export function stepToCut(store: EditingStore, direction: -1 | 1): void {
+export function stepToCut(store: SessionStore, direction: -1 | 1): void {
   const state = store.getState();
   const { clips, frames } = getLayout(selectFilm(state));
   const cuts = [...clips.map(({ start }) => start), frames];

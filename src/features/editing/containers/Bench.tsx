@@ -1,4 +1,4 @@
-import { useEditing, useFilm } from '../hooks/useEditing';
+import { useSession, useFilm } from '#session';
 
 import { ClipBench } from './ClipBench';
 import { JoinBench } from './JoinBench';
@@ -10,7 +10,7 @@ import type { ComponentPropsWithoutRef, FC, ReactElement } from 'react';
 
 import type { Film } from '#film';
 
-import type { Selection } from '../stores/state';
+import type { Selection } from '#session';
 
 /** settings of what is selected */
 export type BenchProps = Omit<ComponentPropsWithoutRef<'section'>, 'children'>;
@@ -63,7 +63,7 @@ function getTitle(film: Film, { kind, id }: Selection): string {
  * @returns rendered element
  */
 export const Bench: FC<BenchProps> = (props) => {
-  const selection = useEditing((state) => state.selection);
+  const selection = useSession((state) => state.selection);
   const { film } = useFilm();
   const title = selection ? getTitle(film, selection) : 'Nothing selected';
 

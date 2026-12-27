@@ -1,6 +1,6 @@
 import { expect } from 'storybook/test';
 
-import { levels } from '../.stories.fixtures';
+import { levels } from '#stories';
 
 import { Waveform } from './Waveform';
 

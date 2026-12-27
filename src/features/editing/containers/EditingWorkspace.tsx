@@ -4,12 +4,13 @@ import { IconButton } from '#components/primitives/IconButton';
 import { Segments } from '#components/primitives/Segments';
 
 import {
-  EditingContext,
-  useEditing,
-  useEditingStore,
-} from '../hooks/useEditing';
+  SessionContext,
+  useSession,
+  useSessionStore,
+  createSessionStore,
+} from '#session';
+
 import { useShortcuts } from '../hooks/useShortcuts';
-import { createEditingStore } from '../stores/editing-store';
 
 import { Bench } from './Bench';
 import { ExportDialog } from './ExportDialog';
@@ -51,14 +52,14 @@ export const EditingWorkspace: FC<EditingWorkspaceProps> = ({
   ...frameProps
 }) => {
   const { bridge } = frameProps;
-  const [store] = useState(() => createEditingStore(opened, bridge));
+  const [store] = useState(() => createSessionStore(opened, bridge));
 
   useEffect(() => store.getState().connect(), [store]);
 
   return (
-    <EditingContext value={store}>
+    <SessionContext value={store}>
       <WorkspaceFrame {...frameProps} />
-    </EditingContext>
+    </SessionContext>
   );
 };
 
@@ -75,8 +76,8 @@ const WorkspaceFrame: FC<Omit<EditingWorkspaceProps, 'opened'>> = ({
   ...divProps
 }) => {
   const [panel, setPanel] = useState('library');
-  const notice = useEditing((state) => state.notice);
-  const { importFiles, dismissNotice } = useEditingStore().getState();
+  const notice = useSession((state) => state.notice);
+  const { importFiles, dismissNotice } = useSessionStore().getState();
 
   useShortcuts();
 
