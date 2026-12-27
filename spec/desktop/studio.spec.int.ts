@@ -156,7 +156,11 @@ describe('fn:createStudio', () => {
       { type: 'addClips', clips: [{ source: 'source-1', in: 0, out: 60 }] },
     ]);
 
-    await studio.preparePreview(source, rate);
+    // importing and listening ask for them at the same time
+    await Promise.all([
+      studio.preparePreview(source, rate),
+      studio.preparePreview(source, rate),
+    ]);
 
     const first = await studio.exportFilm(id, cut);
     const second = await studio.exportFilm(id, cut);

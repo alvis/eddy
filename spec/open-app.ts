@@ -19,9 +19,13 @@ export interface OpenedApp {
 /**
  * starts the built app without any film
  * @param switches further switches of the browser in it
+ * @param prepare puts files in the folder of the app before it starts
  * @returns app with its first window
  */
-export async function openApp(switches: string[] = []): Promise<OpenedApp> {
+export async function openApp(
+  switches: string[] = [],
+  prepare?: (profile: string) => Promise<void>,
+): Promise<OpenedApp> {
   const root = await mkdtemp(join(tmpdir(), 'eddy-app-'));
   const films = join(root, 'films');
   const profile = join(root, 'profile');
@@ -31,6 +35,8 @@ export async function openApp(switches: string[] = []): Promise<OpenedApp> {
     join(profile, 'eddy.toml'),
     `[files]\nfilms = ${JSON.stringify(films)}\n\n[export]\nencoder = "software"\n`,
   );
+
+  await prepare?.(profile);
 
   const app = await electron.launch({
     args: [

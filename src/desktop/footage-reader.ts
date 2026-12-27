@@ -2,7 +2,6 @@ import { join } from 'node:path';
 
 import { toSeconds } from '#film';
 import { askAboutRecording, readRecording, refineTranscript } from '#listening';
-import { makePreview } from '#media';
 
 import { payFor } from './paid-call';
 import { TranscriptStore } from './transcripts';
@@ -12,6 +11,7 @@ import type { FrameRate } from '#film';
 import type { Transcript } from '#speech';
 
 import type { Wallet } from './paid-call';
+import type { PreviewDesk } from './previews';
 import type { StudioParams } from './studio';
 
 /** what is needed to listen to footage */
@@ -19,7 +19,7 @@ type ReaderParams = Pick<
   StudioParams,
   'announce' | 'config' | 'directory' | 'previews' | 'wordModel'
 > &
-  Wallet;
+  Wallet & { desk: PreviewDesk };
 
 /** how a source is read */
 interface ReadingOptions {
@@ -103,14 +103,14 @@ async function readFootage(
   params: ReaderParams & { store: TranscriptStore },
 ): Promise<Transcript> {
   const { config, previews, accounts, spending } = params;
-  const { store, announce, wordModel } = params;
+  const { desk, store, announce, wordModel } = params;
   const { rate, script, signal } = options;
   const { ffmpeg } = config.tools;
   const { key, frames } = footage;
   const preview = join(previews, key);
   const context = { footage, ffmpeg, signal, preview, wordModel };
 
-  await makePreview(footage, { ffmpeg, directory: previews, rate });
+  await desk.prepare(footage, rate);
 
   const known = await store.open(key);
 

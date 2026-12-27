@@ -27,6 +27,10 @@
   /* belongs to the assistant and to nothing else */
   --color-eddy: #c8f04f;
   --color-eddy-ink: #14180a;
+  --color-eddy-text: #d3f56a;
+  --color-eddy-soft: #2c3414;
+  --color-eddy-panel: #20240f;
+  --color-eddy-line: #56652a;
 
   /* layers of the timeline */
   --color-layer-zoom: #d8cf9a;

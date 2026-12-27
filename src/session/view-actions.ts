@@ -64,6 +64,9 @@ export function createViewActions(tools: StoreTools): ViewActions {
       set({ scale: Math.max(min, Math.min(scale, max)) });
     },
     notify,
+    mark: (marking) => {
+      set({ marking });
+    },
     dismissNotice: () => {
       set({ notice: undefined });
     },

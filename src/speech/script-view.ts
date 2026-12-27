@@ -184,9 +184,25 @@ function splitPassage(film: Film, passage: Passage): Passage[] {
   return parts.map((words, index) => ({
     ...passage,
     id: index === 0 ? passage.id : `${passage.id}:${words[0]!.index}`,
-    start: words.find(({ clip }) => index > 0 && clip)?.frame ?? passage.start,
+    start:
+      index === 0
+        ? passage.start
+        : (words.find(({ clip }) => clip)?.frame ??
+          findEnd(parts.slice(0, index).flat(), passage.start)),
     words,
   }));
+}
+
+/**
+ * finds where words end in the film
+ * @param words words, of which some may be cut out
+ * @param start film frame that counts when all of them are
+ * @returns film frame after the last word that is shown
+ */
+function findEnd(words: ScriptWord[], start: number): number {
+  const last = words.findLast(({ clip }) => clip);
+
+  return last ? last.frame! + last.heard.out - last.heard.in : start;
 }
 
 /**

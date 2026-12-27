@@ -1,5 +1,7 @@
 import { expect } from 'storybook/test';
 
+import { createFilm, startHistory } from '#film';
+
 import { withFilm } from '#stories';
 
 import { EditingWorkspace } from './EditingWorkspace';
@@ -31,6 +33,20 @@ export const Default: Story = {
     await expect(
       canvas.getByRole('button', { name: 'Cut the pauses' }),
     ).toBeVisible();
+  },
+};
+
+export const EmptyFilm: Story = {
+  decorators: [
+    withFilm((store) => {
+      store.setState({ history: startHistory(createFilm('Empty')) });
+    }),
+  ],
+  play: async ({ canvas, userEvent }) => {
+    // files come first
+    await expect(canvas.getByText(/Drop recordings/)).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Script' }));
+    await expect(canvas.getByText(/reads like a text/)).toBeVisible();
   },
 };
 

@@ -5,6 +5,7 @@ export {
   MEDIA_SCHEME,
   PROMPTER_WINDOW,
 } from './channels';
+export { KEY_PAGES } from './key-pages';
 export {
   LEVEL_DECIBELS,
   LEVEL_MAX,

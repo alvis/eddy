@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { findTake } from '#film';
 import {
   changeWords,
   cutWords,
@@ -90,6 +91,15 @@ export const WORD_TOOLS = [
       if (!first || words.some(({ clip }) => clip !== first.clip || !clip)) {
         throw new ToolError(
           'These words have to be in the film without a cut between them. Choose fewer words.',
+        );
+      }
+
+      const clip = bench.film.clips.find(({ id }) => id === first.clip)!;
+      const line = findTake(bench.film, clip)?.line;
+
+      if (line) {
+        throw new ToolError(
+          `These words belong to ${line} of the script. Use change_line.`,
         );
       }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useKeys } from '#components/hooks/useKeys';
+import { AssistantPanel } from '#features/assistant';
 
 import { createSessionStore, SessionContext, useSession } from '#session';
 
@@ -70,6 +71,7 @@ export const FilmFrame: FC<FilmFrameProps> = ({
           <div className="min-w-0 flex-1">
             <CurrentScreen />
           </div>
+          <Assistant />
         </div>
         <ExportDialog />
         <Notice />
@@ -87,3 +89,10 @@ const CurrentScreen: FC = () => {
 
   return WORKSPACES.find(({ value }) => value === workspace)!.render?.();
 };
+
+/**
+ * shows Eddy beside every screen, unless the person needs the room
+ * @returns rendered element, nothing when it is hidden
+ */
+const Assistant: FC = () =>
+  useSession(({ isAssistantOpen }) => isAssistantOpen) && <AssistantPanel />;

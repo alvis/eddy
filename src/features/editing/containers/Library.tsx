@@ -1,8 +1,14 @@
+import { useState } from 'react';
+
 import { Button } from '#components/primitives/Button';
+import { Icon } from '#components/primitives/Icon';
 
 import { useSession, useSessionStore, useFilm } from '#session';
 
 import { SourceCard } from '../components/SourceCard';
+
+import { FootageSearch } from './FootageSearch';
+import { ListenControl } from './ListenControl';
 
 import type { ComponentPropsWithoutRef, FC } from 'react';
 
@@ -29,6 +35,7 @@ export const Library: FC<LibraryProps> = (props) => {
   const previews = useSession((state) => state.previews);
   const importing = useSession((state) => state.importing);
   const { chooseFootage, addToFilm } = store.getState();
+  const [query, setQuery] = useState('');
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" {...props}>
@@ -39,42 +46,68 @@ export const Library: FC<LibraryProps> = (props) => {
           onClick={() => void chooseFootage()}>
           Import files
         </Button>
-      </div>
-      <ul className="
-        flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-3
-      ">
-        {film.sources.map((source) => (
-          <SourceCard
-            key={source.id}
-            isUsed={isUsed(film, source.id)}
-            places={findPlaces(film, source)}
-            rate={film.rate}
-            share={previews[source.key] ?? 0}
-            source={source}
-            onAdd={(track) => {
-              addToFilm(source.id, {
-                track,
-                frame: getPosition(film, track, store.getState().frame),
-              });
-            }}
-          />
-        ))}
-        {importing.map((path) => (
-          <li key={path} className="truncate p-2 text-dim">
-            Reading {path.split('/').at(-1)}
-          </li>
-        ))}
-        {film.sources.length + importing.length === 0 && (
-          <li
+        {film.sources.length > 0 && (
+          <label
             className="
-              m-2 rounded-[8px] border border-dashed border-edge p-6 text-center
-              text-dim
+              mt-2.5 flex h-[34px] items-center gap-2 rounded-[8px] border
+              border-edge bg-ground px-2.5 text-dim
+              focus-within:border-dim
             ">
-            Drop recordings, screens, pictures or music here. The files stay
-            where they are.
-          </li>
+            <Icon name="search" />
+            <input
+              aria-label="Search what is said or seen"
+              className="min-w-0 flex-1 bg-transparent outline-none"
+              placeholder="Search what is said or seen"
+              type="search"
+              value={query}
+              onChange={({ target }) => {
+                setQuery(target.value);
+              }}
+            />
+          </label>
         )}
-      </ul>
+      </div>
+      {query.trim() === '' ? (
+        <ul
+          className="
+            flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-3
+          ">
+          {film.sources.map((source) => (
+            <SourceCard
+              key={source.id}
+              isUsed={isUsed(film, source.id)}
+              places={findPlaces(film, source)}
+              rate={film.rate}
+              share={previews[source.key] ?? 0}
+              source={source}
+              onAdd={(track) => {
+                addToFilm(source.id, {
+                  track,
+                  frame: getPosition(film, track, store.getState().frame),
+                });
+              }}>
+              {previews[source.key] === 1 && <ListenControl source={source} />}
+            </SourceCard>
+          ))}
+          {importing.map((path) => (
+            <li key={path} className="truncate p-2 text-dim">
+              Reading {path.split('/').at(-1)}
+            </li>
+          ))}
+          {film.sources.length + importing.length === 0 && (
+            <li
+              className="
+                m-2 rounded-[8px] border border-dashed border-edge p-6
+                text-center text-dim
+              ">
+              Drop recordings, screens, pictures or music here. The files stay
+              where they are.
+            </li>
+          )}
+        </ul>
+      ) : (
+        <FootageSearch query={query} />
+      )}
     </div>
   );
 };

@@ -13,7 +13,13 @@ import {
   systemPreferences,
 } from 'electron';
 
-import { CALL_NAMES, getChannel, MEDIA_SCHEME, PROMPTER_WINDOW } from '#bridge';
+import {
+  CALL_NAMES,
+  getChannel,
+  KEY_PAGES,
+  MEDIA_SCHEME,
+  PROMPTER_WINDOW,
+} from '#bridge';
 import { WordModel } from '#listening';
 
 import createWordWorker from '../listening/word-worker?nodeWorker';
@@ -64,11 +70,20 @@ async function openWindow(): Promise<void> {
   const address = process.env.ELECTRON_RENDERER_URL;
 
   // the window shows nothing but the app itself, and its text beside it
-  window.webContents.setWindowOpenHandler(({ frameName }) =>
-    frameName === PROMPTER_WINDOW
-      ? { action: 'allow', overrideBrowserWindowOptions: PROMPTER_OPTIONS }
-      : { action: 'deny' },
-  );
+  window.webContents.setWindowOpenHandler(({ frameName, url }) => {
+    if (frameName === PROMPTER_WINDOW) {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: PROMPTER_OPTIONS,
+      };
+    }
+
+    if (Object.values(KEY_PAGES).includes(url)) {
+      void shell.openExternal(url);
+    }
+
+    return { action: 'deny' };
+  });
   window.webContents.on('did-create-window', (prompter) => {
     // stays above a call that fills the screen, and out of what is shared there
     prompter.setAlwaysOnTop(true, 'screen-saver');

@@ -281,6 +281,16 @@ describe('fn:refineTranscript', () => {
     );
     expect(exact.words[3]!.start).toBeCloseTo(14, 0);
     expect(await refineTranscript(rough, params)).toBe(rough);
+    // a model that breaks leaves the times as they were
+    expect(
+      await refineTranscript(rough, {
+        ...params,
+        wordModel: {
+          prepare: async () => true,
+          hear: async () => { throw new Error('out of memory'); },
+        },
+      }),
+    ).toEqual(rough);
     // the same as with the model from the beginning
     expect(
       await readRecording({

@@ -42,7 +42,8 @@ export const SCRIPT_TOOLS = [
         },
       ],
       title: lines.length === 1 ? 'Add a line' : `Add ${lines.length} lines`,
-      frame: layoutFilm(film).frames,
+      // the last picture, because after it there is only black
+      frame: Math.max(0, layoutFilm(film).frames - 1),
       after: lines.map(({ text }) => text).join('\n'),
     }),
   }),

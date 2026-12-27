@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent } from 'react';
 
-/** fields where a key writes something */
-const WRITING =
-  'input:not([type="range"]), textarea, select, [contenteditable]';
+/** fields where a key writes something, and dialogs, which have keys of their own */
+const TAKEN =
+  'input:not([type="range"]), textarea, select, [contenteditable], dialog';
 
 /**
  * runs commands from the keyboard, except where a key means something else
@@ -33,7 +33,7 @@ export function useKeys(
       const isOnSlider =
         target.matches('input') && event.key.startsWith('Arrow');
 
-      if (target.closest(WRITING) || isOnButton || isOnSlider) {
+      if (target.closest(TAKEN) || isOnButton || isOnSlider) {
         return;
       }
 
