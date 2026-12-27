@@ -1,4 +1,3 @@
-import { LEVEL_MAX } from '#bridge';
 import { applyEdits, findSilences, findSpeech } from '#film';
 
 import { prepareSource } from './footage-actions';
@@ -65,7 +64,6 @@ export function createTakeActions(tools: StoreTools): TakeActions {
         take:
           line === undefined ? undefined : get().history.film.takes.at(-1)!.id,
         ...range,
-        peak: levels.reduce((a, b) => Math.max(a, b), 0) / LEVEL_MAX,
       };
     },
     keepTake: (saved) => {

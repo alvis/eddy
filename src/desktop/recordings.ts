@@ -73,8 +73,13 @@ export class RecordingDesk {
    */
   public async finish(id: string): Promise<string> {
     await this.#find(id).close();
-    this.#open.delete(id);
-    await this.#convert(id);
+
+    try {
+      await this.#convert(id);
+    } finally {
+      // until now it would look like a recording that was cut off
+      this.#open.delete(id);
+    }
 
     return id;
   }

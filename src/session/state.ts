@@ -72,6 +72,8 @@ export interface ViewActions {
   /** plays a part of the film, until it ends or the person stops it */
   playSpan: (span: Span) => Promise<void>;
   select: (selection?: Selection) => void;
+  /** tells the person what went wrong */
+  notify: (reason: unknown) => void;
   setScale: (scale: number) => void;
   dismissNotice: () => void;
 }
@@ -100,8 +102,6 @@ export interface SavedTake extends SourceRange {
   source: string;
   /** id of the take, absent without a line */
   take?: string;
-  /** loudest moment, between 0 and 1 */
-  peak: number;
 }
 
 /** ways to use what was recorded */

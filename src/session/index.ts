@@ -10,6 +10,7 @@ export {
   useSession,
   useSessionStore,
 } from './use-session';
+export { getReason } from './reasons';
 export { SCALE_LIMITS } from './view-actions';
 
 export type { Anchor } from './anchor';

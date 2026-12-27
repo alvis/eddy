@@ -47,6 +47,9 @@ const bridge = {
   writeRecording: vi.fn<StudioBridge['writeRecording']>(),
   finishRecording: vi.fn<StudioBridge['finishRecording']>(),
   rescueRecordings: vi.fn<StudioBridge['rescueRecordings']>(),
+  startListening: vi.fn<StudioBridge['startListening']>(),
+  sendSound: vi.fn<StudioBridge['sendSound']>(),
+  stopListening: vi.fn<StudioBridge['stopListening']>(),
   showFile: vi.fn<StudioBridge['showFile']>(),
   getDroppedPath: vi.fn<StudioBridge['getDroppedPath']>(),
   subscribe: (name, listener) => {
@@ -511,7 +514,6 @@ describe('open film', () => {
         take: 'take-1',
         in: 26,
         out: 96,
-        peak: 200 / 255,
       });
       expect(store.getState().history.film.takes).toEqual([
         {
@@ -548,7 +550,6 @@ describe('open film', () => {
       expect(await store.getState().saveTake(recorded)).toMatchObject({
         in: 0,
         out: 120,
-        peak: 0,
       });
     });
   });

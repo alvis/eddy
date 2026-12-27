@@ -63,6 +63,15 @@ async function connectWindow(): Promise<void> {
     config: await readConfig(getConfigPath(app.getPath('userData'))),
     previews,
     platform: process.platform,
+    getKey: async () => {
+      const { OPENAI_API_KEY: key } = process.env;
+
+      if (!key) {
+        throw new Error('Connect OpenAI, and the text follows every word.');
+      }
+
+      return key;
+    },
     system: {
       chooseFootage: async () => {
         const { filePaths } = await dialog.showOpenDialog({

@@ -34,6 +34,9 @@ const params = {
   config,
   previews,
   platform: 'linux',
+  getKey: async () => {
+    throw new Error('no account');
+  },
   system: {
     allowDevice: async () => true,
     chooseFootage: async () => [],
@@ -51,6 +54,7 @@ describe('fn:readConfig', () => {
     expect(await readConfig(join(directory, 'missing.toml'))).toEqual({
       files: { films: join(homedir(), 'Movies/Eddy') },
       tools: { ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' },
+      models: { prompter: 'gpt-live-transcribe' },
       export: { encoder: 'auto', loudness: -14, parallel: 2 },
     });
     expect(config.export.encoder).toBe('software');
@@ -181,6 +185,16 @@ describe('fn:createStudio', () => {
 
     await studio.cancelExport();
     await outcome;
+  });
+});
+
+describe('fn:createStudio, listening', () => {
+  it('should not listen without an account', async () => {
+    await expect(studio.startListening({ script: 'One.' })).rejects.toThrow(
+      'no account',
+    );
+    await expect(studio.sendSound(new Uint8Array(2))).resolves.toBeUndefined();
+    await expect(studio.stopListening()).resolves.toBeUndefined();
   });
 });
 

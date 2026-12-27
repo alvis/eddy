@@ -21,6 +21,12 @@ const configSchema = z.object({
       ffprobe: z.string().default('ffprobe'),
     })
     .prefault({}),
+  models: z
+    .object({
+      /** listens while somebody reads, so the text can follow */
+      prompter: z.string().default('gpt-live-transcribe'),
+    })
+    .prefault({}),
   export: z
     .object({
       /** who encodes the picture, the chip of a Mac by default */

@@ -4,6 +4,7 @@ import { exportFilm } from '#render';
 import { getEncoderArgs } from './config';
 import { FilmLibrary } from './library';
 import { RecordingDesk } from './recordings';
+import { SpeechService } from './speech';
 
 import type { StudioApi, StudioEvents } from '#bridge';
 
@@ -25,6 +26,8 @@ export interface StudioParams {
   previews: string;
   platform: NodeJS.Platform;
   system: SystemCalls;
+  /** finds the key of the OpenAI account */
+  getKey: () => Promise<string>;
   /** sends news to the window */
   announce: <Name extends keyof StudioEvents>(
     name: Name,
@@ -86,5 +89,34 @@ export function createStudio(params: StudioParams): StudioApi {
     finishRecording: async (id) => recordings.finish(id),
     rescueRecordings: async (film) =>
       recordings.rescue(library.getPath(film, RECORDINGS)),
+    ...createSpeechCalls(params),
+  };
+}
+
+/**
+ * builds the calls that turn speech into words
+ * @param params what the desktop side needs from the computer
+ * @returns calls of the window
+ */
+function createSpeechCalls(
+  params: StudioParams,
+): Pick<StudioApi, 'sendSound' | 'startListening' | 'stopListening'> {
+  const { config, getKey, announce } = params;
+  const speech = new SpeechService({
+    model: config.models.prompter,
+    getKey,
+    onHeard: (text) => {
+      announce('heard', { text });
+    },
+  });
+
+  return {
+    startListening: async (hints) => speech.start(hints),
+    sendSound: async (part) => {
+      speech.send(part);
+    },
+    stopListening: async () => {
+      speech.stop();
+    },
   };
 }

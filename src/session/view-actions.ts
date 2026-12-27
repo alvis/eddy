@@ -12,7 +12,7 @@ export const SCALE_LIMITS = { min: 1, max: 240 };
  * @returns actions of the store
  */
 export function createViewActions(tools: StoreTools): ViewActions {
-  const { get, set, subscribe } = tools;
+  const { get, set, subscribe, notify } = tools;
   const countFrames = (): number => getLayout(selectFilm(get())).frames;
 
   return {
@@ -63,6 +63,7 @@ export function createViewActions(tools: StoreTools): ViewActions {
 
       set({ scale: Math.max(min, Math.min(scale, max)) });
     },
+    notify,
     dismissNotice: () => {
       set({ notice: undefined });
     },

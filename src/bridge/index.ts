@@ -4,11 +4,17 @@ export {
   getPreviewUrl,
   MEDIA_SCHEME,
 } from './channels';
-export { LEVEL_MAX, PREVIEW_FILES, STRIP_COLUMNS } from './preview-files';
+export {
+  LEVEL_DECIBELS,
+  LEVEL_MAX,
+  PREVIEW_FILES,
+  STRIP_COLUMNS,
+} from './preview-files';
 
 export type {
   FilmSummary,
   Footage,
+  ListeningHints,
   NewRecording,
   OpenedFilm,
   ScreenChoice,

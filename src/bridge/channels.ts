@@ -18,6 +18,9 @@ const CALLS = {
   writeRecording: true,
   finishRecording: true,
   rescueRecordings: true,
+  startListening: true,
+  sendSound: true,
+  stopListening: true,
   showFile: true,
 } satisfies Record<keyof StudioApi, true>;
 
