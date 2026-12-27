@@ -79,7 +79,7 @@ async function importFile(tools: StoreTools, path: string): Promise<void> {
  * @param tools what the actions work with
  * @param source source of the film
  */
-async function prepareSource(
+export async function prepareSource(
   tools: StoreTools,
   source: Footage,
 ): Promise<void> {

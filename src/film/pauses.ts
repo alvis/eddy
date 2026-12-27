@@ -113,3 +113,26 @@ export function findPauses(
     }))
     .filter((range) => range.out > range.in);
 }
+
+/**
+ * finds the part of a recording in which somebody speaks
+ * @param source recording
+ * @param silences its quiet parts
+ * @param rate frame rate of the film
+ * @returns range from the first word to the last one, all of it without words
+ */
+export function findSpeech(
+  source: Pick<Source, 'frames'>,
+  silences: Silence[],
+  rate: FrameRate,
+): SourceRange {
+  const { frames = 0 } = source;
+  const edges = findPauses(source, silences, {
+    rate,
+    options: { shortest: 0 },
+  });
+  const start = edges.find((range) => range.in === 0)?.out ?? 0;
+  const end = edges.find((range) => range.out === frames)?.in ?? frames;
+
+  return end > start ? { in: start, out: end } : { in: 0, out: frames };
+}

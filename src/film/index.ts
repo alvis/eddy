@@ -6,10 +6,19 @@ export { redo, recordStep, startHistory, undo } from './history';
 export { findClipAt, getAvailableFrames, layoutFilm } from './layout';
 export { getPieceLevel, isFixedTrack, isSoundTrack, mixTracks } from './mix';
 export { listScreens, viewFilm } from './moment';
-export { findPauses, findSilences, LEVELS_PER_SECOND } from './pauses';
+export { listLanguages } from './languages';
+export {
+  findPauses,
+  findSilences,
+  findSpeech,
+  LEVELS_PER_SECOND,
+} from './pauses';
 export { arrange } from './places';
 export {
+  estimateBreath,
   estimateSeconds,
+  estimateSpeech,
+  findLineSpan,
   findTake,
   listMissingLines,
   splitWords,
@@ -39,6 +48,7 @@ export type {
   PlacedZoom,
   Span,
 } from './layout';
+export type { Language } from './languages';
 export type { Moment, Passage, ShownScreen, Shot } from './moment';
 export type { PauseOptions, Silence } from './pauses';
 export type { Arrangement, Box } from './places';

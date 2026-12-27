@@ -7,6 +7,7 @@ import { createExportActions } from './export-actions';
 import { createFootageActions } from './footage-actions';
 import { createHistoryActions } from './history-actions';
 import { getReason } from './reasons';
+import { createTakeActions } from './take-actions';
 import { createViewActions } from './view-actions';
 
 import type { OpenedFilm, StudioBridge } from '#bridge';
@@ -51,6 +52,7 @@ export function createSessionStore(
       ...createHistoryActions(tools),
       ...createViewActions(tools),
       ...createFootageActions(tools),
+      ...createTakeActions(tools),
       ...createArrangeActions(tools),
       ...createExportActions(tools),
     };

@@ -51,23 +51,40 @@ export function splitWords(text: string, language?: string): Word[] {
 }
 
 /**
+ * estimates how long the voice is heard while somebody says some words
+ * @param shown words with their punctuation
+ * @returns duration in seconds, without the breaths between sentences
+ */
+export function estimateSpeech(shown: string): number {
+  const syllables = shown.match(SYLLABLES)?.length ?? 0;
+  const letters = (shown.match(LETTERS)?.length ?? 0) - syllables;
+
+  return syllables * SYLLABLE_SECONDS + letters * LETTER_SECONDS;
+}
+
+/**
+ * tells how long a speaker breathes after a word
+ * @param word word to look at
+ * @param word.shown word with the signs after it
+ * @returns duration in seconds
+ */
+export function estimateBreath({ shown }: Word): number {
+  return SENTENCE_ENDS.test(shown)
+    ? SENTENCE_SECONDS
+    : COMMAS.test(shown)
+      ? COMMA_SECONDS
+      : WORD_SECONDS;
+}
+
+/**
  * estimates how long some words take to say at a calm pace
  * @param shown words with their punctuation
  * @returns duration in seconds
  */
 export function estimateSeconds(shown: string): number {
-  const syllables = shown.match(SYLLABLES)?.length ?? 0;
-  const letters = (shown.match(LETTERS)?.length ?? 0) - syllables;
-
   return splitWords(shown).reduce(
-    (sum, { shown: word }) =>
-      sum +
-      (SENTENCE_ENDS.test(word)
-        ? SENTENCE_SECONDS
-        : COMMAS.test(word)
-          ? COMMA_SECONDS
-          : WORD_SECONDS),
-    syllables * SYLLABLE_SECONDS + letters * LETTER_SECONDS,
+    (sum, word) => sum + estimateBreath(word),
+    estimateSpeech(shown),
   );
 }
 
@@ -98,4 +115,41 @@ export function listMissingLines(film: Film): Line[] {
   const shown = new Set(film.clips.map((clip) => findTake(film, clip)?.line));
 
   return film.lines.filter(({ id }) => !shown.has(id));
+}
+
+/**
+ * finds the clips around a line, whether it is in the film or not
+ * @param film film to look in
+ * @param line line of the script
+ * @returns positions on the main lane where the line begins and ends
+ */
+export function findLineSpan(
+  film: Film,
+  line: string,
+): { first: number; end: number } {
+  const lines = film.clips.map((clip) => findTake(film, clip)?.line);
+  const first = lines.indexOf(line);
+
+  if (first >= 0) {
+    return { first, end: lines.lastIndexOf(line) + 1 };
+  }
+
+  const orders = lines.map((id) => getOrder(film, id));
+  const order = getOrder(film, line);
+  const before = orders.findLastIndex((other) => other >= 0 && other < order);
+  const after = orders.findIndex((other) => other > order);
+  const position =
+    before >= 0 ? before + 1 : after >= 0 ? after : film.clips.length;
+
+  return { first: position, end: position };
+}
+
+/**
+ * finds the position of a line in the script
+ * @param film film to look in
+ * @param line line to find, absent for footage without one
+ * @returns position, below zero when the script does not have it
+ */
+function getOrder(film: Film, line?: string): number {
+  return film.lines.findIndex(({ id }) => id === line);
 }

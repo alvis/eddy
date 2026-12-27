@@ -1,7 +1,7 @@
 import type { StoreApi } from 'zustand/vanilla';
 
 import type { StudioBridge } from '#bridge';
-import type { Edit, Film, History, Span, Step } from '#film';
+import type { Edit, Film, History, SourceRange, Span, Step } from '#film';
 
 /** thing in the timeline that the bench shows */
 export interface Selection {
@@ -85,6 +85,33 @@ export interface FootageActions {
   importFiles: (paths: string[]) => Promise<void>;
 }
 
+/** files that were just recorded */
+export interface Recorded {
+  path: string;
+  /** what the screen showed meanwhile */
+  screen?: string;
+  /** line that was said, absent when somebody spoke freely */
+  line?: string;
+}
+
+/** recording that is part of the film's footage */
+export interface SavedTake extends SourceRange {
+  /** id of its source */
+  source: string;
+  /** id of the take, absent without a line */
+  take?: string;
+  /** loudest moment, between 0 and 1 */
+  peak: number;
+}
+
+/** ways to use what was recorded */
+export interface TakeActions {
+  /** adds a recording to the footage, without the silence around the words */
+  saveTake: (recorded: Recorded) => Promise<SavedTake>;
+  /** puts a recording in the film, where the script wants its line */
+  keepTake: (saved: SavedTake) => void;
+}
+
 /** ways to fill and to tighten the film */
 export interface ArrangeActions {
   /** puts a source on a layer, at the playhead unless told otherwise */
@@ -105,6 +132,7 @@ export type SessionActions = ArrangeActions &
   ExportActions &
   FootageActions &
   HistoryActions &
+  TakeActions &
   ViewActions;
 
 /** store of an open film */
