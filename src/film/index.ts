@@ -7,6 +7,7 @@ export { findClipAt, getAvailableFrames, layoutFilm } from './layout';
 export { getPieceLevel, isFixedTrack, isSoundTrack, mixTracks } from './mix';
 export { listScreens, viewFilm } from './moment';
 export {
+  cutPauses,
   findPauses,
   findSilences,
   findThreshold,

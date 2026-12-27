@@ -112,15 +112,26 @@ export function removeClip(film: Film, edit: EditOf<'removeClip'>): Film {
  */
 export function cutRanges(film: Film, edit: EditOf<'cutRanges'>): Film {
   const ids = createIds(film, 'clips', 'clip');
-
-  return replaceClips(
-    film,
-    film.clips.flatMap((clip) =>
-      clip.source === edit.source && clip.id === (edit.clip ?? clip.id)
-        ? keepRanges(clip, subtractRanges(clip, edit.ranges), ids)
-        : keepAll([clip]),
+  const shown = new Set(
+    film.clips.filter(
+      (clip) =>
+        clip.source === edit.source &&
+        clip.id === (edit.clip ?? clip.id) &&
+        edit.ranges.some((range) => range.in < clip.out && range.out > clip.in),
     ),
   );
+
+  // a step that changes nothing is none
+  return shown.size === 0
+    ? film
+    : replaceClips(
+        film,
+        film.clips.flatMap((clip) =>
+          shown.has(clip)
+            ? keepRanges(clip, subtractRanges(clip, edit.ranges), ids)
+            : keepAll([clip]),
+        ),
+      );
 }
 
 /**

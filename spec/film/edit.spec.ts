@@ -266,9 +266,9 @@ describe('fn:applyEdit', () => {
   ])('should bring a part back $place', ({ clip, range, expected }) => {
     const { clips } = applyEdit(film, { type: 'restoreRange', clip, range });
 
-    expect(
-      clips.map((item) => `${item.in}-${item.out}`).join(' '),
-    ).toBe(expected);
+    expect(clips.map((item) => `${item.in}-${item.out}`).join(' ')).toBe(
+      expected,
+    );
   });
 
   it('should keep what lies on a clip that becomes part of another', () => {
@@ -294,7 +294,7 @@ describe('fn:applyEdit', () => {
       ranges: [{ in: 0, out: 600 }],
     });
 
-    expect(getRanges(result)).toEqual(getRanges(film));
+    expect(result).toBe(film);
   });
 
   it('should change and remove one piece and one zoom', () => {

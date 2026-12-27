@@ -1,7 +1,7 @@
 import { toFrames } from './time';
 
-import type { SourceRange } from './edits/types';
-import type { FrameRate, Source } from './types';
+import type { EditOf, SourceRange } from './edits/types';
+import type { Film, FrameRate, Source } from './types';
 
 /** quiet part of a sound, in seconds */
 export interface Silence {
@@ -122,4 +122,33 @@ export function findPauses(
       out: toFrames(end, rate) >= frames ? frames : toFrames(end - lead, rate),
     }))
     .filter((range) => range.out > range.in);
+}
+
+/**
+ * takes out the pauses that the main lane still shows
+ * @param film film to tighten
+ * @param levels loudness of its sources, by fingerprint
+ * @param options lengths that stay around speech
+ * @returns one edit for each recording that has pauses
+ */
+export function cutPauses(
+  film: Film,
+  levels: Record<string, ArrayLike<number>>,
+  options?: PauseOptions,
+): Array<EditOf<'cutRanges'>> {
+  return film.sources
+    .map((source) => {
+      const clips = film.clips.filter((clip) => clip.source === source.id);
+      const silences = findSilences(levels[source.key] ?? []);
+      const context = { rate: film.rate, options };
+
+      return {
+        type: 'cutRanges' as const,
+        source: source.id,
+        ranges: findPauses(source, silences, context).filter((range) =>
+          clips.some((clip) => range.in < clip.out && range.out > clip.in),
+        ),
+      };
+    })
+    .filter(({ ranges }) => ranges.length > 0);
 }

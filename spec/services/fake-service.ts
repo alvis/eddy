@@ -62,6 +62,86 @@ export function answerAsOpenAI(content?: unknown): unknown {
   };
 }
 
+/** price of an answer of Claude below, in dollars */
+export const THOUGHT_DOLLARS = 0.017;
+
+/** part of an answer of Claude */
+type ThoughtBlock =
+  | { type: 'fallback' }
+  | { type: 'text'; text: string }
+  | { type: 'thinking'; thinking: string }
+  | { type: 'tool_use'; id: string; name: string; input: object };
+
+/**
+ * writes an answer the way Claude streams it
+ * @param blocks what Claude says and which tools it asks for
+ * @param reason why the answer ends
+ * @returns events of the stream
+ */
+export function answerAsClaude(
+  blocks: ThoughtBlock[],
+  reason = blocks.some(({ type }) => type === 'tool_use')
+    ? 'tool_use'
+    : 'end_turn',
+): Array<{ type: string }> {
+  const message = {
+    id: 'answer',
+    type: 'message',
+    role: 'assistant',
+    model: 'claude-opus-5-6',
+    content: [],
+    stop_reason: null,
+    stop_sequence: null,
+    usage: {
+      input_tokens: 500,
+      cache_read_input_tokens: 25_000,
+      cache_creation_input_tokens: 1000,
+      output_tokens: 1,
+    },
+  };
+
+  return [
+    { type: 'message_start', message },
+    ...blocks.flatMap((block, index) => writeBlock(block, index)),
+    {
+      type: 'message_delta',
+      delta: { stop_reason: reason, stop_sequence: null },
+      usage: { output_tokens: 250 },
+    },
+    { type: 'message_stop' },
+  ] as Array<{ type: string }>;
+}
+
+/**
+ * writes one part of an answer
+ * @param block part to write
+ * @param index its place in the answer
+ * @returns events that build it
+ */
+function writeBlock(block: ThoughtBlock, index: number): object[] {
+  const { start, delta } = {
+    fallback: () => ({ start: block, delta: undefined }),
+    text: ({ text }: { text: string }) => ({
+      start: { type: 'text', text: '' },
+      delta: { type: 'text_delta', text },
+    }),
+    thinking: ({ thinking }: { thinking: string }) => ({
+      start: { type: 'thinking', thinking: '', signature: '' },
+      delta: { type: 'thinking_delta', thinking },
+    }),
+    tool_use: ({ input, ...tool }: { input: object }) => ({
+      start: { ...tool, input: {} },
+      delta: { type: 'input_json_delta', partial_json: JSON.stringify(input) },
+    }),
+  }[block.type](block as never);
+
+  return [
+    { type: 'content_block_start', index, content_block: start },
+    ...(delta ? [{ type: 'content_block_delta', index, delta }] : []),
+    { type: 'content_block_stop', index },
+  ];
+}
+
 /**
  * runs a server on this computer in place of Claude and OpenAI until the test ends
  * @param answer decides what a request gets
