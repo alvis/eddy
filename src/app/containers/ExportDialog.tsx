@@ -10,25 +10,19 @@ import type { ComponentPropsWithoutRef, FC } from 'react';
 export type ExportDialogProps = Omit<
   ComponentPropsWithoutRef<'dialog'>,
   'children'
-> & {
-  onShowFile: (path: string) => void;
-};
+>;
 
 const PERCENT = 100;
 
 /**
  * shows how far an export is, and where its file is afterwards
  * @param props props of the component
- * @param props.onShowFile shows the file in its folder
  * @returns rendered element
  */
-export const ExportDialog: FC<ExportDialogProps> = ({
-  onShowFile,
-  ...dialogProps
-}) => {
+export const ExportDialog: FC<ExportDialogProps> = (props) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const exporting = useSession((state) => state.exporting);
-  const { cancelExport, closeExport } = useSessionStore().getState();
+  const { bridge, cancelExport, closeExport } = useSessionStore().getState();
   const isOpen = exporting !== undefined;
 
   useEffect(() => {
@@ -50,7 +44,7 @@ export const ExportDialog: FC<ExportDialogProps> = ({
       onCancel={(event) => {
         event.preventDefault();
       }}
-      {...dialogProps}>
+      {...props}>
       {exporting?.status === 'running' && (
         <div className="flex flex-col gap-4">
           <h2 className="text-[15px] font-semibold" id="export-title">
@@ -86,7 +80,7 @@ export const ExportDialog: FC<ExportDialogProps> = ({
             <Button
               variant="primary"
               onClick={() => {
-                onShowFile(exporting.path);
+                void bridge.showFile(exporting.path);
               }}>
               Show in Finder
             </Button>

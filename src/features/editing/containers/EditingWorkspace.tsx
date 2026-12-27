@@ -1,40 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-import { IconButton } from '#components/primitives/IconButton';
 import { Segments } from '#components/primitives/Segments';
-
-import {
-  SessionContext,
-  useSession,
-  useSessionStore,
-  createSessionStore,
-} from '#session';
 
 import { useShortcuts } from '../hooks/useShortcuts';
 
 import { Bench } from './Bench';
-import { ExportDialog } from './ExportDialog';
 import { Helpers } from './Helpers';
 import { Library } from './Library';
 import { Timeline } from './Timeline';
 import { TimelineToolbar } from './TimelineToolbar';
-import { TopBar } from './TopBar';
 import { Viewer } from './Viewer';
 
 import type { ComponentPropsWithoutRef, FC } from 'react';
 
-import type { OpenedFilm, StudioBridge } from '#bridge';
-
-/** film with the way to the desktop side */
+/** screen for cutting the film */
 export type EditingWorkspaceProps = Omit<
   ComponentPropsWithoutRef<'div'>,
   'children'
-> & {
-  opened: OpenedFilm;
-  bridge: StudioBridge;
-  /** goes back to all films */
-  onLeave: () => void;
-};
+>;
 
 const PANELS = [
   { value: 'library', label: 'Library' },
@@ -44,57 +27,15 @@ const PANELS = [
 /**
  * shows everything that is needed to edit one film
  * @param props props of the component
- * @param props.opened film with its folder
  * @returns rendered element
  */
-export const EditingWorkspace: FC<EditingWorkspaceProps> = ({
-  opened,
-  ...frameProps
-}) => {
-  const { bridge } = frameProps;
-  const [store] = useState(() => createSessionStore(opened, bridge));
-
-  useEffect(() => store.getState().connect(), [store]);
-
-  return (
-    <SessionContext value={store}>
-      <WorkspaceFrame {...frameProps} />
-    </SessionContext>
-  );
-};
-
-/**
- * arranges the parts of the workspace and takes files that are dropped
- * @param props props of the component
- * @param props.bridge calls to the desktop side
- * @param props.onLeave goes back to all films
- * @returns rendered element
- */
-const WorkspaceFrame: FC<Omit<EditingWorkspaceProps, 'opened'>> = ({
-  bridge,
-  onLeave,
-  ...divProps
-}) => {
+export const EditingWorkspace: FC<EditingWorkspaceProps> = (props) => {
   const [panel, setPanel] = useState('library');
-  const notice = useSession((state) => state.notice);
-  const { importFiles, dismissNotice } = useSessionStore().getState();
 
   useShortcuts();
 
   return (
-    <div
-      className="flex h-full flex-col"
-      onDragOver={(event) => {
-        event.preventDefault();
-      }}
-      onDrop={(event) => {
-        event.preventDefault();
-        void importFiles(
-          [...event.dataTransfer.files].map(bridge.getDroppedPath),
-        );
-      }}
-      {...divProps}>
-      <TopBar onLeave={onLeave} />
+    <div className="flex h-full flex-col" {...props}>
       <div className="flex min-h-0 flex-1">
         <aside
           aria-label="Footage and helpers"
@@ -125,20 +66,6 @@ const WorkspaceFrame: FC<Omit<EditingWorkspaceProps, 'opened'>> = ({
         <TimelineToolbar />
         <Timeline />
       </section>
-      <ExportDialog onShowFile={(path) => void bridge.showFile(path)} />
-      {notice && (
-        <div
-          className="
-            fixed right-4 bottom-4 z-60 flex max-w-[420px] items-start gap-2
-            rounded-[10px] border border-edge bg-raised py-2 pr-2 pl-4 shadow-xl
-          "
-          role="alert">
-          <p className="max-h-40 overflow-y-auto py-1.5 wrap-break-word">
-            {notice}
-          </p>
-          <IconButton icon="close" label="Dismiss" onClick={dismissNotice} />
-        </div>
-      )}
     </div>
   );
 };

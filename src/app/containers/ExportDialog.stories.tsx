@@ -1,16 +1,15 @@
 import { expect, fn } from 'storybook/test';
 
-import { withFilm } from '#stories';
+import { createBridge, withFilm } from '#stories';
 
 import { ExportDialog } from './ExportDialog';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const meta = {
-  title: 'Features/Editing/ExportDialog',
+  title: 'App/ExportDialog',
   component: ExportDialog,
   tags: ['autodocs'],
-  args: { onShowFile: fn() },
 } satisfies Meta<typeof ExportDialog>;
 
 export default meta;
@@ -35,23 +34,24 @@ export const Running: Story = {
   },
 };
 
+const showFile = fn();
+
 export const Done: Story = {
   decorators: [
     withFilm((store) => {
       store.setState({
+        bridge: createBridge({ showFile }),
         exporting: { status: 'done', path: '/films/Slot launch film.mp4' },
       });
     }),
   ],
-  play: async ({ args, canvas, userEvent }) => {
+  play: async ({ canvas, userEvent }) => {
     const dialog = canvas.getByRole('dialog', { name: 'Your film is ready' });
 
     await userEvent.click(
       canvas.getByRole('button', { name: 'Show in Finder' }),
     );
-    await expect(args.onShowFile).toHaveBeenCalledWith(
-      '/films/Slot launch film.mp4',
-    );
+    await expect(showFile).toHaveBeenCalledWith('/films/Slot launch film.mp4');
     await userEvent.click(canvas.getByRole('button', { name: 'Close' }));
     await expect(dialog).not.toBeVisible();
   },

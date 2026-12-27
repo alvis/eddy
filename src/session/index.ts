@@ -18,4 +18,5 @@ export type {
   SessionActions,
   SessionState,
   SessionStore,
+  Workspace,
 } from './state';

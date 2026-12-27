@@ -37,8 +37,10 @@ export function createSessionStore(
     };
 
     return {
+      bridge,
       id: opened.id,
       history: startHistory(opened.film),
+      workspace: 'edit',
       frame: 0,
       isPlaying: false,
       scale: DEFAULT_SCALE,

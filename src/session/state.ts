@@ -10,6 +10,9 @@ export interface Selection {
   id: string;
 }
 
+/** screen of the window, each for one part of the work */
+export type Workspace = 'edit' | 'record' | 'review' | 'versions' | 'write';
+
 /** export that runs or has ended */
 export type ExportState =
   | { status: 'running'; share: number }
@@ -18,11 +21,16 @@ export type ExportState =
 
 /** film that is open, and how the window looks at it */
 export interface SessionState {
+  /** calls to the desktop side */
+  bridge: StudioBridge;
   /** folder of the film */
   id: string;
   history: History;
   /** film while something is dragged, before it becomes a step */
   draft?: { film: Film; edits: Edit[] };
+  workspace: Workspace;
+  /** line of the script that the person works on */
+  line?: string;
   /** position of the playhead */
   frame: number;
   isPlaying: boolean;
@@ -54,6 +62,8 @@ export interface HistoryActions {
 
 /** ways to look at the film */
 export interface ViewActions {
+  /** opens a screen, for one line when the work is about it */
+  openWorkspace: (workspace: Workspace, line?: string) => void;
   /** moves the playhead */
   seek: (frame: number) => void;
   setPlaying: (isPlaying: boolean) => void;

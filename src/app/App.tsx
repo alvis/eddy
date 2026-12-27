@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 
-import { EditingWorkspace } from '#features/editing';
 import { FilmList } from '#features/films';
+
+import { FilmFrame } from './containers/FilmFrame';
 
 import type { FC } from 'react';
 
@@ -30,7 +31,7 @@ export const App: FC<AppProps> = ({ bridge }) => {
   }, [bridge, opened]);
 
   return opened ? (
-    <EditingWorkspace
+    <FilmFrame
       key={opened.id}
       bridge={bridge}
       opened={opened}

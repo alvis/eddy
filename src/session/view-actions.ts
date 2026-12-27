@@ -16,6 +16,10 @@ export function createViewActions(tools: StoreTools): ViewActions {
   const countFrames = (): number => getLayout(selectFilm(get())).frames;
 
   return {
+    openWorkspace: (workspace, line) => {
+      // what plays belongs to the screen that is left
+      set({ workspace, line: line ?? get().line, isPlaying: false });
+    },
     seek: (frame) => {
       set({ frame: Math.max(0, Math.min(Math.round(frame), countFrames())) });
     },

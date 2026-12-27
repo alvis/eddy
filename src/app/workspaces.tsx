@@ -1,0 +1,19 @@
+import { EditingWorkspace } from '#features/editing';
+
+import type { ReactElement } from 'react';
+
+import type { Workspace } from '#session';
+
+/** steps of making a film, which can be done in any order */
+export const WORKSPACES: Array<{
+  value: Workspace;
+  label: string;
+  /** what the window shows, absent until it is built */
+  render?: () => ReactElement;
+}> = [
+  { value: 'write', label: 'Write' },
+  { value: 'record', label: 'Record' },
+  { value: 'edit', label: 'Edit', render: () => <EditingWorkspace /> },
+  { value: 'versions', label: 'Versions' },
+  { value: 'review', label: 'Review' },
+];

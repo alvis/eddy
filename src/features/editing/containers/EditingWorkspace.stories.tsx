@@ -1,6 +1,6 @@
-import { expect, fireEvent, fn, waitFor } from 'storybook/test';
+import { expect } from 'storybook/test';
 
-import { createBridge, film } from '#stories';
+import { withFilm } from '#stories';
 
 import { EditingWorkspace } from './EditingWorkspace';
 
@@ -12,17 +12,13 @@ const meta = {
   tags: ['autodocs'],
   parameters: { layout: 'fullscreen' },
   decorators: [
+    withFilm(),
     (Story) => (
       <div className="h-[860px] w-[1512px]">
         <Story />
       </div>
     ),
   ],
-  args: {
-    opened: { id: film.name, film },
-    bridge: createBridge(),
-    onLeave: fn(),
-  },
 } satisfies Meta<typeof EditingWorkspace>;
 
 export default meta;
@@ -30,19 +26,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ args, canvas, userEvent }) => {
+  play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'AI helpers' }));
     await expect(
       canvas.getByRole('button', { name: 'Cut the pauses' }),
     ).toBeVisible();
-
-    await userEvent.click(canvas.getByRole('button', { name: 'Export' }));
-    await userEvent.click(
-      await canvas.findByRole('button', { name: 'Show in Finder' }),
-    );
-    await expect(args.bridge.showFile).toHaveBeenCalledWith(
-      '/films/Slot launch film.mp4',
-    );
   },
 };
 
@@ -70,12 +58,8 @@ export const Keyboard: Story = {
     await expect(status).toHaveTextContent('Removed a clip');
     await userEvent.click(canvas.getByRole('button', { name: /^Clip 1,/ }));
     await userEvent.keyboard('{Delete}');
-    await userEvent.keyboard('{Meta>}zz{/Meta}');
-    await expect(status).toHaveTextContent('Split a clip');
-    await userEvent.keyboard('{Control>}{Shift>}Z{/Shift}{/Control}');
-    await expect(status).toHaveTextContent('Removed a clip');
 
-    await userEvent.click(canvas.getByRole('button', { name: /^Clip 2,/ }));
+    await userEvent.click(canvas.getByRole('button', { name: /^Clip 1,/ }));
     await userEvent.keyboard('{Escape}');
     await expect(canvas.getByText('Nothing selected')).toBeVisible();
 
@@ -92,9 +76,6 @@ export const Keyboard: Story = {
 export const KeyboardInFields: Story = {
   play: async ({ canvas, userEvent }) => {
     const position = canvas.getByLabelText('Position');
-
-    await userEvent.type(canvas.getByLabelText('Name of the film'), 's ');
-    await expect(canvas.getByRole('status')).toHaveTextContent('No changes');
 
     // an arrow moves the slider that has the focus, not the playhead
     canvas.getByRole('slider', { name: 'Zoom' }).focus();
@@ -116,37 +97,5 @@ export const KeyboardInFields: Story = {
     await userEvent.keyboard('{Tab}{Shift>}{Tab}{/Shift} ');
     await expect(library).toHaveFocus();
     await expect(canvas.getByRole('button', { name: 'Play' })).toBeVisible();
-  },
-};
-
-export const DroppedFile: Story = {
-  args: {
-    bridge: createBridge({
-      readFootage: fn(async () => {
-        throw new Error('This file has neither picture nor sound.');
-      }),
-    }),
-  },
-  play: async ({ args, canvas, userEvent }) => {
-    const dataTransfer = new DataTransfer();
-    const target = canvas.getByRole('main');
-
-    dataTransfer.items.add(new File([], 'notes.txt'));
-    target.dispatchEvent(
-      new DragEvent('dragover', { bubbles: true, dataTransfer }),
-    );
-    target.dispatchEvent(
-      new DragEvent('drop', { bubbles: true, dataTransfer }),
-    );
-
-    const notice = await canvas.findByText(/neither picture nor sound/);
-
-    await expect(args.bridge.readFootage).toHaveBeenCalledWith(
-      '/dropped/notes.txt',
-      film.rate,
-    );
-    await userEvent.click(canvas.getByRole('button', { name: 'Dismiss' }));
-    await waitFor(async () => expect(notice).not.toBeInTheDocument());
-    await fireEvent.dragEnd(target);
   },
 };

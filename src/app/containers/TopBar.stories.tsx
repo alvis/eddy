@@ -9,7 +9,7 @@ import { TopBar } from './TopBar';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const meta = {
-  title: 'Features/Editing/TopBar',
+  title: 'App/TopBar',
   component: TopBar,
   tags: ['autodocs'],
   args: { onLeave: fn() },

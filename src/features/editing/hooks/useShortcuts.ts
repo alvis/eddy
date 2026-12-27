@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useKeys } from '#components/hooks/useKeys';
 
 import {
   splitAtPlayhead,
@@ -17,54 +17,11 @@ const LARGE_STEP = 10;
 /** factor of one step closer or further away */
 const SCALE_STEP = 1.4;
 
-/** fields where a key writes something */
-const WRITING = 'input:not([type="range"]), textarea, [contenteditable]';
-
 /** lets the person edit with the keyboard */
 export function useShortcuts(): void {
   const store = useSessionStore();
 
-  useEffect(() => {
-    // a clicked button keeps the focus, yet Space is meant to play the film then
-    let clicked: Element | null = null;
-
-    const point = (event: PointerEvent): void => {
-      clicked = (event.target as Element).closest('button');
-    };
-
-    const press = (event: KeyboardEvent): void => {
-      if (event.key === 'Tab') {
-        clicked = null;
-      }
-
-      const target = event.target as Element;
-      const button = target.closest('button');
-      const isOnButton = button && button !== clicked && event.key === ' ';
-      const isOnSlider =
-        target.matches('input') && event.key.startsWith('Arrow');
-
-      if (target.closest(WRITING) || isOnButton || isOnSlider) {
-        return;
-      }
-
-      const command = findCommand(store, event);
-
-      if (!command) {
-        return;
-      }
-
-      event.preventDefault();
-      command();
-    };
-
-    document.addEventListener('pointerdown', point);
-    document.addEventListener('keydown', press);
-
-    return () => {
-      document.removeEventListener('pointerdown', point);
-      document.removeEventListener('keydown', press);
-    };
-  }, [store]);
+  useKeys((event) => findCommand(store, event));
 }
 
 /**
@@ -78,16 +35,13 @@ function findCommand(
   event: KeyboardEvent,
 ): (() => void) | undefined {
   const { key, shiftKey, metaKey, ctrlKey } = event;
-  const { undo, redo } = store.getState();
 
-  if (metaKey || ctrlKey) {
-    return key.toLowerCase() === 'z' ? (shiftKey ? redo : undo) : undefined;
-  }
-
-  return {
-    ...createMoveCommands(store, shiftKey ? LARGE_STEP : 1),
-    ...createEditCommands(store),
-  }[key];
+  return metaKey || ctrlKey
+    ? undefined
+    : {
+        ...createMoveCommands(store, shiftKey ? LARGE_STEP : 1),
+        ...createEditCommands(store),
+      }[key];
 }
 
 /**
