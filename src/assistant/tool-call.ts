@@ -187,8 +187,10 @@ function change(desk: Desk, tool: EditTool, input: unknown): string {
     throw new ToolError('This suggestion waits for the person already.');
   }
 
+  const number = suggestions.length + 1;
   const suggestion: Suggestion = {
-    id: `suggestion-${suggestions.length + 1}`,
+    id: `suggestion-${number}`,
+    number,
     title,
     reason,
     tool: tool.name,

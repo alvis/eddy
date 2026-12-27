@@ -1,4 +1,5 @@
 import { listenToAll } from './listening-actions';
+import { getReason } from './reasons';
 
 import type { AccountActions, StoreTools } from './state';
 
@@ -12,7 +13,12 @@ export function createAccountActions(tools: StoreTools): AccountActions {
 
   return {
     connectAccount: async (service, key) => {
-      await bridge.connectAccount(service, key);
+      try {
+        await bridge.connectAccount(service, key);
+      } catch (error) {
+        throw new Error(getReason(error), { cause: error });
+      }
+
       set({ accounts: await bridge.listAccounts() });
 
       if (service === 'openai') {

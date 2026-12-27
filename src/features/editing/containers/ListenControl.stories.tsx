@@ -44,6 +44,19 @@ export const Listening: Story = {
   },
 };
 
+export const LoadingTheModel: Story = {
+  decorators: [
+    withFilm((store) => {
+      store.setState({ listening: { [screen.key]: 0.9 }, wordModel: 0.4 });
+    }),
+  ],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('status')).toHaveTextContent(
+      'Loading the word finder once, 40%',
+    );
+  },
+};
+
 export const Picture: Story = {
   args: { source: picture },
   play: async ({ canvas }) => {

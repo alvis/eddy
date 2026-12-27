@@ -36,7 +36,7 @@ export const MissingLineCard: FC<MissingLineCardProps> = ({
       <span className="font-semibold text-alert">Not recorded</span>
     </header>
     <p
-      className="font-read text-[15.5px] leading-normal text-pretty text-dim"
+      className="font-script text-[15.5px] leading-normal text-pretty text-dim"
       dir="auto">
       {line.text}
     </p>

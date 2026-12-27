@@ -200,6 +200,15 @@ describe('listening to footage', () => {
       const store = open(film);
       const { connectAccount, disconnectAccount } = store.getState();
 
+      bridge.connectAccount.mockRejectedValueOnce(
+        new Error(
+          "Error invoking remote method 'connectAccount': Error: Claude does not know this key.",
+        ),
+      );
+      await expect(connectAccount('claude', 'key')).rejects.toThrow(
+        /^Claude does not know this key.$/,
+      );
+
       await connectAccount('claude', 'key');
       expect(bridge.transcribe).not.toHaveBeenCalled();
 

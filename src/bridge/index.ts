@@ -4,6 +4,7 @@ export {
   getPreviewUrl,
   MEDIA_SCHEME,
 } from './channels';
+export { KEY_PAGES } from './key-pages';
 export { LEVEL_MAX, PREVIEW_FILES, STRIP_COLUMNS } from './preview-files';
 
 export type {

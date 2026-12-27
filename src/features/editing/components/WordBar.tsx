@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { Button } from '#components/primitives/Button';
+import { isSubmitKey } from '#components/utilities/isSubmitKey';
 
 import type { ComponentPropsWithoutRef, FC } from 'react';
 
@@ -86,7 +87,7 @@ export const WordBar: FC<WordBarProps> = ({
             aria-label="New words"
             className="
               field-sizing-content w-full resize-none rounded-[8px] border
-              border-edge bg-ground px-2.5 py-1.5 font-read text-[14px]
+              border-edge bg-ground px-2.5 py-1.5 font-script text-[14px]
             "
             defaultValue={shown
               .map((word) => word.shown)
@@ -95,7 +96,7 @@ export const WordBar: FC<WordBarProps> = ({
             dir="auto"
             name="text"
             onKeyDown={(event) => {
-              if (event.key !== 'Enter') {
+              if (!isSubmitKey(event)) {
                 return;
               }
 

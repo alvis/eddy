@@ -98,7 +98,7 @@ export const PassageCard: FC<PassageCardProps> = ({
           <span className="text-[12px] font-semibold text-alert">
             The line has other words now
           </span>
-          <p className="font-read text-[15px] leading-normal" dir="auto">
+          <p className="font-script text-[15px] leading-normal" dir="auto">
             {line!.text}
           </p>
           <Button

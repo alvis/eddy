@@ -1,5 +1,6 @@
 import { Button } from '#components/primitives/Button';
 import { IconButton } from '#components/primitives/IconButton';
+import { AssistantToggle } from '#features/assistant';
 import { formatTime } from '#film';
 
 import { useSession, useSessionStore, useFilm } from '#session';
@@ -17,6 +18,9 @@ export type TopBarProps = Omit<
   onLeave: () => void;
 };
 
+/** digits after the point of an amount in dollars */
+const CENTS = 2;
+
 /**
  * shows the film with its workspaces and exports it
  * @param props props of the component
@@ -27,6 +31,7 @@ export const TopBar: FC<TopBarProps> = ({ onLeave, ...headerProps }) => {
   const { film, layout } = useFilm();
   const { edit, exportFilm, openWorkspace } = useSessionStore().getState();
   const workspace = useSession((state) => state.workspace);
+  const spending = useSession((state) => state.spending);
   const isExporting = useSession(({ exporting }) => exporting !== undefined);
 
   return (
@@ -85,7 +90,15 @@ export const TopBar: FC<TopBarProps> = ({ onLeave, ...headerProps }) => {
           </button>
         ))}
       </nav>
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-2">
+        {spending && (
+          <span
+            className="truncate text-[12px] text-dim"
+            title="What Claude and OpenAI cost in this month, and where they stop">
+            {`$${spending.dollars.toFixed(CENTS)} of $${spending.limit}`}
+          </span>
+        )}
+        <AssistantToggle />
         <Button
           disabled={layout.frames === 0 || isExporting}
           variant="primary"

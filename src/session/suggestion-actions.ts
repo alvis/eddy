@@ -1,7 +1,7 @@
 import { addNews, changeSuggestion, planSuggestion } from '#assistant';
 import { toFrames } from '#film';
 
-import { createBench } from './bench';
+import { createBench, getPlans } from './bench';
 
 import type { Suggestion } from '#assistant';
 
@@ -19,28 +19,17 @@ export function createSuggestionActions(tools: StoreTools): SuggestionActions {
   const { get, set, notify } = tools;
 
   return {
-    acceptSuggestion: (id) => {
-      endPreview(tools);
+    ...createDecisions(tools),
+    openSuggestion: (id) => {
+      const plan = getPlans(get()).find(
+        ({ suggestion }) => suggestion.id === id,
+      )?.plan;
 
-      const suggestion = findSuggestion(tools, id);
+      set({ suggestion: id, isAssistantOpen: true });
 
-      try {
-        const plan = planSuggestion(createBench(get()), suggestion);
-
-        get().edit(plan.edits, {
-          author: 'eddy',
-          label: plan.title,
-          suggestion: id,
-        });
+      if (plan) {
         get().seek(plan.frame);
-        settle(tools, suggestion, 'accepted');
-      } catch (error) {
-        notify(error);
       }
-    },
-    declineSuggestion: (id) => {
-      endPreview(tools);
-      settle(tools, findSuggestion(tools, id), 'declined');
     },
     playSuggestion: async (id) => {
       const isShown = get().preview === id;
@@ -78,6 +67,55 @@ export function createSuggestionActions(tools: StoreTools): SuggestionActions {
 }
 
 /**
+ * creates the actions that end the wait of a suggestion, or begin it again
+ * @param tools what the actions work with
+ * @returns part of the actions
+ */
+function createDecisions(
+  tools: StoreTools,
+): Pick<
+  SuggestionActions,
+  'acceptSuggestion' | 'declineSuggestion' | 'reopenSuggestion'
+> {
+  const { get, notify } = tools;
+
+  return {
+    acceptSuggestion: (id) => {
+      endPreview(tools);
+
+      const suggestion = findSuggestion(tools, id);
+
+      try {
+        const plan = planSuggestion(createBench(get()), suggestion);
+
+        get().edit(plan.edits, {
+          author: 'eddy',
+          label: plan.title,
+          suggestion: id,
+        });
+        get().seek(plan.frame);
+        settle(tools, suggestion, { state: 'accepted', news: 'accepted' });
+      } catch (error) {
+        notify(error);
+      }
+    },
+    declineSuggestion: (id) => {
+      endPreview(tools);
+      settle(tools, findSuggestion(tools, id), {
+        state: 'declined',
+        news: 'declined',
+      });
+    },
+    reopenSuggestion: (id) => {
+      settle(tools, findSuggestion(tools, id), {
+        state: 'waiting',
+        news: 'wants to think again about',
+      });
+    },
+  };
+}
+
+/**
  * finds a suggestion in the conversation
  * @param tools what the actions work with
  * @param id suggestion to find
@@ -94,12 +132,14 @@ function findSuggestion(tools: StoreTools, id: string): Suggestion {
  * notes what the person decided
  * @param tools what the actions work with
  * @param suggestion suggestion it is about
- * @param state decision of the person
+ * @param decision what they decided
+ * @param decision.state state of the suggestion from now on
+ * @param decision.news what the person did, in the middle of a sentence
  */
 function settle(
   tools: StoreTools,
   suggestion: Suggestion,
-  state: 'accepted' | 'declined',
+  { state, news }: { state: Suggestion['state']; news: string },
 ): void {
   const { get, keepTalk } = tools;
   const { id, title } = suggestion;
@@ -107,7 +147,7 @@ function settle(
   keepTalk(
     addNews(
       changeSuggestion(get().talk, id, { state }),
-      `The person ${state} “${title}”.`,
+      `The person ${news} “${title}”.`,
     ),
   );
 }

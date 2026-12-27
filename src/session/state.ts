@@ -91,6 +91,8 @@ export interface SessionState {
   preferences: Preferences;
   /** suggestion that is shown as if it was accepted */
   preview?: string;
+  /** suggestion the person looks at */
+  suggestion?: string;
   /** whether Eddy sits beside the film */
   isAssistantOpen: boolean;
 }
@@ -169,8 +171,12 @@ export interface AssistantActions {
 
 /** ways to decide about what Eddy suggests */
 export interface SuggestionActions {
+  /** shows where a suggestion belongs, in the film and in the conversation */
+  openSuggestion: (id: string) => void;
   acceptSuggestion: (id: string) => void;
   declineSuggestion: (id: string) => void;
+  /** lets a declined suggestion wait again */
+  reopenSuggestion: (id: string) => void;
   /** plays the film around a suggestion as if it was accepted */
   playSuggestion: (id: string) => Promise<void>;
 }

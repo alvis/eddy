@@ -238,6 +238,32 @@ describe('working with Eddy', () => {
 
       expect(getSuggestion()?.state).toBe('declined');
       expect(read(store.getState().history.film)).toBe(WHOLE);
+
+      store.getState().reopenSuggestion('suggestion-1');
+      expect(getSuggestion()?.state).toBe('waiting');
+      expect(store.getState().talk.news).toEqual([
+        'The person declined “Cut 2 words”.',
+        'The person wants to think again about “Cut 2 words”.',
+      ]);
+    });
+
+    it('should show where one belongs, as long as it fits', async () => {
+      await suggest();
+      store.getState().setAssistantOpen(false);
+      store.getState().openSuggestion('suggestion-1');
+
+      const [planned] = getPlans(store.getState());
+
+      expect(store.getState()).toMatchObject({
+        suggestion: 'suggestion-1',
+        isAssistantOpen: true,
+        frame: planned!.plan!.frame,
+      });
+
+      store.getState().seek(0);
+      store.getState().edit([{ type: 'removeClip', clip: 'clip-1' }]);
+      store.getState().openSuggestion('suggestion-1');
+      expect(store.getState().frame).toBe(0);
     });
 
     it('should play one without making it', async () => {

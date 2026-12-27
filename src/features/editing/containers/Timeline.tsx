@@ -9,6 +9,7 @@ import { useVisibleSpan } from '../hooks/useVisibleSpan';
 import { findTrackAt, HEADER_WIDTH } from '../timeline/lanes';
 
 import { Playhead } from './Playhead';
+import { SuggestionFlags } from './SuggestionFlags';
 import { TrackRow } from './TrackRow';
 
 import type {
@@ -111,6 +112,7 @@ export const Timeline: FC<TimelineProps> = (props) => {
             rate={film.rate}
             visible={visible}
           />
+          <SuggestionFlags pixelsPerFrame={pixelsPerFrame} />
         </div>
         {film.tracks.map((track) => (
           <TrackRow

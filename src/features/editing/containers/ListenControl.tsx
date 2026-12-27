@@ -43,6 +43,7 @@ export const ListenControl: FC<ListenControlProps> = ({
   const isRead = useSession(({ transcripts }) =>
     Object.hasOwn(transcripts, key),
   );
+  const wordModel = useSession((state) => state.wordModel);
   const share = useSession(({ listening }) => listening[key]);
   const isReady = useSession(({ previews }) => previews[key] === 1);
   const isConnected = useSession(({ accounts }) =>
@@ -85,7 +86,11 @@ export const ListenControl: FC<ListenControlProps> = ({
         </Button>
       ) : (
         <>
-          <span role="status">Listening, {Math.round(share * PERCENT)}%</span>
+          <span role="status">
+            {wordModel === undefined
+              ? `Listening, ${Math.round(share * PERCENT)}%`
+              : `Loading the word finder once, ${Math.round(wordModel * PERCENT)}%`}
+          </span>
           <Button
             size="small"
             variant="quiet"

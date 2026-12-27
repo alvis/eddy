@@ -8,8 +8,8 @@ import type { IconName } from '#components/primitives/Icon';
 export type ButtonProps = PropsWithChildren<
   ComponentPropsWithoutRef<'button'>
 > & {
-  /** `primary` for the one thing to do next, `quiet` for what is rarely needed */
-  variant?: 'plain' | 'primary' | 'quiet';
+  /** `primary` for the one thing to do next, `quiet` for what is rarely needed, `eddy` for what the assistant offers */
+  variant?: 'eddy' | 'plain' | 'primary' | 'quiet';
   size?: 'large' | 'medium' | 'small';
   icon?: IconName;
 };
@@ -18,6 +18,7 @@ const COLORS = {
   plain: 'bg-control text-ink',
   primary: 'bg-ink text-ground',
   quiet: 'bg-transparent text-dim',
+  eddy: 'bg-eddy-soft text-eddy-text',
 };
 
 const SIZES = {

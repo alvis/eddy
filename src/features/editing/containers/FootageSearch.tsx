@@ -46,7 +46,7 @@ export const FootageSearch: FC<FootageSearchProps> = ({
             <p
               className={
                 kind === 'said'
-                  ? 'font-read text-[13.5px] leading-snug'
+                  ? 'font-script text-[13.5px] leading-snug'
                   : 'text-[13px] leading-snug'
               }
               dir="auto">

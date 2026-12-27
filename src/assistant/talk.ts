@@ -13,6 +13,8 @@ const stepSchema = z.object({
 
 const suggestionSchema = z.object({
   id: z.string(),
+  /** position in the conversation, as the person sees it */
+  number: z.int(),
   title: z.string(),
   /** why Eddy wants it, in one sentence */
   reason: z.string(),
@@ -74,17 +76,6 @@ export function startTalk(): Talk {
     entries: [],
     news: [],
   };
-}
-
-/**
- * lists the suggestions that wait for the person
- * @param talk conversation to look at
- * @returns suggestions, oldest first
- */
-export function listWaiting(talk: Talk): Suggestion[] {
-  return talk.entries
-    .flatMap(({ suggestions }) => suggestions)
-    .filter(({ state }) => state === 'waiting');
 }
 
 /**

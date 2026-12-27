@@ -44,7 +44,7 @@ export const WordRow = memo(function WordRow(
 
   return (
     <p
-      className="font-read text-[15.5px] leading-normal text-pretty"
+      className="font-script text-[15.5px] leading-normal text-pretty"
       dir="auto">
       {groupWords(words, offset).map((group) => {
         const [first] = group;

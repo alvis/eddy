@@ -2,7 +2,14 @@ import { expect, fireEvent } from 'storybook/test';
 
 import { applyEdits, createFilm, startHistory } from '#film';
 
-import { film, opened, talk, transcript, withFilm } from '#stories';
+import {
+  conversation,
+  film,
+  opened,
+  talk,
+  transcript,
+  withFilm,
+} from '#stories';
 
 import { Script } from './Script';
 
@@ -151,7 +158,7 @@ export const OtherWords: Story = {
 export const LinesAndSuggestions: Story = {
   decorators: [
     withFilm((created) => {
-      created.setState(({ history, talk: conversation }) => ({
+      created.setState(({ history }) => ({
         history: startHistory(
           applyEdits(history.film, [
             {
@@ -167,30 +174,7 @@ export const LinesAndSuggestions: Story = {
             },
           ]),
         ),
-        talk: {
-          ...conversation,
-          entries: [
-            {
-              id: 'entry-1',
-              author: 'eddy',
-              text: '',
-              steps: [],
-              suggestions: [
-                {
-                  id: 'suggestion-1',
-                  title: 'Cut a word',
-                  reason: 'It is stronger.',
-                  tool: 'cut_words',
-                  input: {
-                    reason: 'It is stronger.',
-                    phrases: [{ recording: talk.id, word: 20, text: 'Slot' }],
-                  },
-                  state: 'waiting',
-                },
-              ],
-            },
-          ],
-        },
+        talk: conversation,
       }));
     }),
   ],

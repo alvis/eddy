@@ -1,4 +1,4 @@
-import { listWaiting, planSuggestion } from '#assistant';
+import { planSuggestion } from '#assistant';
 
 import type { Plan, Suggestion, Talk, Workbench } from '#assistant';
 
@@ -71,10 +71,10 @@ export function getPlans(
   }
 
   const bench = createBench(state);
-  const list = listWaiting(talk).map((suggestion) => ({
-    suggestion,
-    plan: findPlan(bench, suggestion),
-  }));
+  const list = talk.entries
+    .flatMap(({ suggestions }) => suggestions)
+    .filter(({ state }) => state === 'waiting')
+    .map((suggestion) => ({ suggestion, plan: findPlan(bench, suggestion) }));
 
   plans.set(talk, { history, levels, transcripts, list });
 

@@ -13,7 +13,7 @@ import {
   systemPreferences,
 } from 'electron';
 
-import { CALL_NAMES, getChannel, MEDIA_SCHEME } from '#bridge';
+import { CALL_NAMES, getChannel, KEY_PAGES, MEDIA_SCHEME } from '#bridge';
 import { WordModel } from '#listening';
 
 import createWordWorker from '../listening/word-worker?nodeWorker';
@@ -53,7 +53,13 @@ async function openWindow(): Promise<void> {
   const address = process.env.ELECTRON_RENDERER_URL;
 
   // the window shows nothing but the app itself
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (Object.values(KEY_PAGES).includes(url)) {
+      void shell.openExternal(url);
+    }
+
+    return { action: 'deny' };
+  });
   window.webContents.on('will-navigate', (event) => {
     event.preventDefault();
   });

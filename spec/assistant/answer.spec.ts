@@ -4,7 +4,6 @@ import {
   answerQuestion,
   changeSuggestion,
   getPermission,
-  listWaiting,
   startTalk,
   talkSchema,
 } from '#assistant';
@@ -14,6 +13,7 @@ import { createBench, film, read } from './bench';
 
 import type {
   Permission,
+  Suggestion,
   Talk,
   Thought,
   ThoughtRequest,
@@ -40,6 +40,9 @@ type Block = { type: string } & Record<string, unknown>;
 
 /** answer of Claude in this test */
 type Answer = Block[] | { content: Block[]; reason: Thought['reason'] };
+
+const listSuggestions = ({ entries }: Talk): Suggestion[] =>
+  entries.flatMap(({ suggestions }) => suggestions);
 
 const TRY = {
   phrases: [{ recording: 'source-1', word: 12, text: 'Try it today,' }],
@@ -197,9 +200,10 @@ describe('fn:answerQuestion', () => {
     await ask(desk);
 
     expect(state.film).toBe(film);
-    expect(listWaiting(state.talk)).toEqual([
+    expect(listSuggestions(state.talk)).toEqual([
       {
         id: 'suggestion-1',
+        number: 1,
         title: 'Cut 3 words',
         reason: 'It is shorter.',
         tool: 'cut_words',
@@ -226,7 +230,7 @@ describe('fn:answerQuestion', () => {
       state: 'declined',
     });
 
-    expect(listWaiting(declined)).toEqual([]);
+    expect(listSuggestions(declined)).toMatchObject([{ state: 'declined' }]);
     expect(changeSuggestion(declined, 'other', { state: 'waiting' })).toEqual(
       declined,
     );
