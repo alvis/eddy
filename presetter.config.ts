@@ -5,12 +5,21 @@ import storybook from '@presetter/preset-storybook';
 import strict from '@presetter/preset-strict';
 import web from '@presetter/preset-web';
 import tailwindcss from '@tailwindcss/vite';
-import { preset } from 'presetter';
+import { playwright } from '@vitest/browser-playwright';
+import { mergeByKey, preset } from 'presetter';
 import { mergeConfig } from 'vite';
 
 import { name } from './package.json' with { type: 'json' };
 
 import type { UserConfig } from 'vite';
+
+/** a browser with a camera that turns and a microphone that beeps, as recordings are tested with them */
+const launchOptions = {
+  args: [
+    '--use-fake-device-for-media-stream',
+    '--use-fake-ui-for-media-stream',
+  ],
+};
 
 export default preset(name, {
   extends: [esm, node, strict, web, react, storybook],
@@ -26,6 +35,20 @@ export default preset(name, {
   override: {
     assets: {
       '.gitignore': ['/out', '/release'],
+      'vitest.config.ts': {
+        default: {
+          test: {
+            projects: mergeByKey('test.name', [
+              {
+                test: {
+                  name: 'STO',
+                  browser: { provider: playwright({ launchOptions }) },
+                },
+              },
+            ]),
+          },
+        },
+      },
       '.storybook/main.ts': {
         default: {
           framework: '@storybook/react-vite',

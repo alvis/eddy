@@ -42,6 +42,20 @@ export const Default: Story = {
   },
 };
 
+export const Record: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Record' }));
+
+    // the browser of the tests has a camera that shows a ball
+    const camera =
+      await canvas.findByLabelText<HTMLVideoElement>('Camera picture');
+    const [track] = (camera.srcObject as MediaStream).getTracks();
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit' }));
+    await waitFor(async () => expect(track!.readyState).toBe('ended'));
+  },
+};
+
 export const Undo: Story = {
   play: async ({ canvas, userEvent }) => {
     const status = canvas.getByRole('status');

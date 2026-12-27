@@ -150,13 +150,13 @@ export function createBridge(calls: Partial<StudioBridge> = {}): StudioBridge {
     transcribe: fn(),
     cancelTranscribe: fn(),
     askAboutFootage: fn(),
-    allowDevice: fn(),
+    allowDevice: fn(async () => true),
     listScreens: fn(),
     chooseScreen: fn(),
     startRecording: fn(),
     writeRecording: fn(),
     finishRecording: fn(),
-    rescueRecordings: fn(),
+    rescueRecordings: fn(async () => []),
     startListening: fn(),
     sendSound: fn(),
     stopListening: fn(),
@@ -169,14 +169,18 @@ export function createBridge(calls: Partial<StudioBridge> = {}): StudioBridge {
 /**
  * opens the example film around a story
  * @param prepare changes the film before the story begins
+ * @param calls answers of the desktop side that differ from the usual ones
  * @returns decorator
  */
-export function withFilm(prepare?: (store: SessionStore) => void): Decorator {
+export function withFilm(
+  prepare?: (store: SessionStore) => void,
+  calls?: Partial<StudioBridge>,
+): Decorator {
   return (Story) => {
     const [store] = useState(() => {
       const created = createSessionStore(
         { id: film.name, film },
-        createBridge(),
+        createBridge(calls),
       );
 
       created.setState({

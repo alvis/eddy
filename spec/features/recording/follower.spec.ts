@@ -41,6 +41,15 @@ describe('cl:Follower', () => {
     expect(follower.isDone).toBe(false);
   });
 
+  it('should have nothing to follow without words', () => {
+    const follower = new Follower([]);
+
+    follower.pass(1, true);
+
+    expect(follower.position).toBe(0);
+    expect(follower.isDone).toBe(false);
+  });
+
   it('should keep the pace of the speaker', () => {
     const slow = new Follower(words, 2);
 
