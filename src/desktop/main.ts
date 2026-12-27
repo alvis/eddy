@@ -12,7 +12,7 @@ import {
   systemPreferences,
 } from 'electron';
 
-import { CALL_NAMES, getChannel, MEDIA_SCHEME } from '#bridge';
+import { CALL_NAMES, getChannel, MEDIA_SCHEME, PROMPTER_WINDOW } from '#bridge';
 
 import { getConfigPath, readConfig } from './config';
 import { respondWithPreview } from './media-response';
@@ -24,6 +24,15 @@ const WINDOW_SIZE = {
   height: 860,
   minWidth: 1180,
   minHeight: 720,
+};
+
+/** window with nothing but text, which can be laid over a call */
+const PROMPTER_OPTIONS = {
+  frame: false,
+  transparent: true,
+  hasShadow: false,
+  minWidth: 320,
+  minHeight: 160,
 };
 
 /** folders of tools that apps started from the Finder do not see */
@@ -41,12 +50,24 @@ async function openWindow(): Promise<void> {
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/preload.cjs'),
       sandbox: true,
+      // the text follows the voice while a call covers the window
+      backgroundThrottling: false,
     },
   });
   const address = process.env.ELECTRON_RENDERER_URL;
 
-  // the window shows nothing but the app itself
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  // the window shows nothing but the app itself, and its text beside it
+  window.webContents.setWindowOpenHandler(({ frameName }) =>
+    frameName === PROMPTER_WINDOW
+      ? { action: 'allow', overrideBrowserWindowOptions: PROMPTER_OPTIONS }
+      : { action: 'deny' },
+  );
+  window.webContents.on('did-create-window', (prompter) => {
+    // stays above a call that fills the screen, and out of what is shared there
+    prompter.setAlwaysOnTop(true, 'screen-saver');
+    prompter.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    prompter.setContentProtection(true);
+  });
   window.webContents.on('will-navigate', (event) => {
     event.preventDefault();
   });

@@ -3,6 +3,7 @@ export {
   getChannel,
   getPreviewUrl,
   MEDIA_SCHEME,
+  PROMPTER_WINDOW,
 } from './channels';
 export {
   LEVEL_DECIBELS,

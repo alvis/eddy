@@ -1,10 +1,14 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/literata';
 
 @source '../';
 
 @theme {
   --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+
+  /* words that are said, easy to read from a chair */
+  --font-script: 'Literata Variable', Georgia, serif;
 
   /* neutral grays, so the colors of a film can be judged */
   --color-ground: #0c0c0d;
@@ -17,6 +21,8 @@
   --color-dim: #a5a5ab;
   --color-faint: #8f8f96;
   --color-alert: #ff7a6d;
+  --color-good: #5cb176;
+  --color-record: #ff5a4f;
 
   /* belongs to the assistant and to nothing else */
   --color-eddy: #c8f04f;

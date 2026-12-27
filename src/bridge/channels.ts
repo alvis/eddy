@@ -30,6 +30,9 @@ export const CALL_NAMES = Object.keys(CALLS) as Array<keyof StudioApi>;
 /** scheme of the addresses that preview files are loaded from */
 export const MEDIA_SCHEME = 'eddy-media';
 
+/** name of the window that only shows the text to read */
+export const PROMPTER_WINDOW = 'eddy-prompter';
+
 /**
  * names the channel a call or news travels on
  * @param name call or news

@@ -204,6 +204,9 @@ importers:
       '@fontsource-variable/instrument-sans':
         specifier: ^6.0.0
         version: 6.0.0
+      '@fontsource-variable/literata':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@presetter/preset-esm':
         specifier: ^10.0.0
         version: 10.0.0(@presetter/preset-essentials@10.0.0(dd58cebeaf9db58f258ab550e901cebd))
@@ -711,6 +714,9 @@ packages:
 
   '@fontsource-variable/instrument-sans@6.0.0':
     resolution: {integrity: sha512-UJWJYFz3JCywONO20dGkJZKIUUgQqQ0RmjMrI57pbz+YbujPUWU1bwyvLo+/mNy/e0Hi6H7qJwVdtkD0zrQn2A==}
+
+  '@fontsource-variable/literata@6.0.0':
+    resolution: {integrity: sha512-GZLyM7sfIe+nwH+hKUim6o6TrlaDVdOoXqdJLbMOYLi6aLzV6SvFVOkQMytdIui5lWvKa4OLf80+NEwdkGkdZw==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -4060,6 +4066,8 @@ snapshots:
       levn: 0.4.1
 
   '@fontsource-variable/instrument-sans@6.0.0': {}
+
+  '@fontsource-variable/literata@6.0.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
