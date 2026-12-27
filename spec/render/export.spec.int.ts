@@ -271,6 +271,39 @@ describe('fn:exportFilm', () => {
     expect(peak(1.5) / peak(0.5)).toBeCloseTo(0.75, 1);
   });
 
+  it('should show black while a voice without a picture is heard', async () => {
+    const film = applyEdits(createTestFilm([{ in: 0, out: 30 }]), [
+      {
+        type: 'addSource',
+        source: {
+          key: 'voice',
+          name: 'voice.mp4',
+          path: join(footage, 'talk.mp4'),
+          kind: 'audio',
+          frames: 600,
+          hasSound: true,
+        },
+      },
+      { type: 'addClips', clips: [{ source: 'source-3', in: 45, out: 75 }] },
+      {
+        type: 'setJoin',
+        clip: 'clip-2',
+        join: { kind: 'dissolve', frames: 10 },
+      },
+    ]);
+    const target = join(output, 'voice.mp4');
+
+    await exportFilm(film, target, config);
+
+    const frames = await readFrames(target);
+
+    expect(frames).toHaveLength(60);
+    expect(readCode(frames[20]!)).toBe(20);
+    expect(Math.max(...frames[40]!)).toBeLessThan(20);
+    // the voice says something half a second after it began
+    expect(findBeeps(await readSound(target)).at(-1)).toBeCloseTo(1.5, 1);
+  });
+
   it('should export a film without any sound', async () => {
     const film = applyEdit(createTestFilm([{ in: 0, out: 30 }]), {
       type: 'changeTrack',

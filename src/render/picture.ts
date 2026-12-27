@@ -112,13 +112,9 @@ function getBoxes(
  */
 function drawFace(graph: FilterGraph, plan: FilmPlan, chunk: Chunk): string {
   const { film } = plan;
-  const { width, height } = film.size;
 
   if (film.tracks.some(({ kind, isHidden }) => kind === 'face' && isHidden)) {
-    return graph.addChain(
-      [],
-      [`color=c=black:s=${width}x${height}:r=${formatRate(film.rate)}`],
-    );
+    return graph.addChain([], [paintBlack(film)]);
   }
 
   const groups: PlacedClip[][] = [];
@@ -211,6 +207,19 @@ function drawClip(
   const { film, layout } = plan;
   const { clip, source } = placed;
   const shift = clip.in - placed.start;
+  const frames = end - start;
+
+  // a voice without a picture leaves the screens to tell the story
+  if (source.kind === 'audio') {
+    return {
+      label: graph.addChain(
+        [],
+        [paintBlack(film), `trim=end_frame=${frames}`, 'format=yuv420p'],
+      ),
+      frames,
+    };
+  }
+
   const { input, missing } = openSource(graph, source, {
     frames: { start: start + shift, end: end + shift },
     rate: film.rate,
@@ -228,15 +237,26 @@ function drawClip(
       [
         ...fitPicture(source, {
           missing,
-          frames: end - start,
+          frames,
           rate: film.rate,
           size: film.size,
         }),
         ...zooms.map((zoom) => moveCloser(zoom, { film, first: start })),
       ],
     ),
-    frames: end - start,
+    frames,
   };
+}
+
+/**
+ * writes the filter for a black picture as large as the film
+ * @param film film that needs it
+ * @returns filter without an end
+ */
+function paintBlack(film: Film): string {
+  const { size, rate } = film;
+
+  return `color=c=black:s=${size.width}x${size.height}:r=${formatRate(rate)}`;
 }
 
 /**
