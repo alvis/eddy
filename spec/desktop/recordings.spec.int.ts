@@ -61,7 +61,9 @@ describe('cl:RecordingDesk', () => {
     expect(source).toMatchObject({ kind: 'video', hasSound: true });
     expect(source.frames).toBeCloseTo(60, -1);
     expect(await readdir(directory)).toEqual(['Line 1 take 1.mov']);
-    await expect(desk.write(id, bytes)).rejects.toThrow('is not being recorded');
+    await expect(desk.write(id, bytes)).rejects.toThrow(
+      'is not being recorded',
+    );
   });
 
   it('should record a voice, and never write over another recording', async () => {

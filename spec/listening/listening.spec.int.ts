@@ -90,6 +90,23 @@ function listParts(body: {
     .map(Number);
 }
 
+/**
+ * hears "a" in the first half of each sound and "b" in the second
+ * @param sound samples of a part
+ * @returns scores of four letters for each moment
+ */
+const hearLetters: ReadingParams['wordModel']['hear'] = async (sound) => {
+  const moments = Math.floor(sound.length / 640);
+  const scores = Float32Array.from({ length: moments * 4 }, (_, index) =>
+    index % 4 === (index < moments * 2 ? 2 : 3) ? 9 : 0,
+  );
+
+  return {
+    vocabulary: { '<pad>': 0, '|': 1, 'a': 2, 'b': 3 },
+    sounds: { scores, moments, signs: { silence: 0, space: 1 } },
+  };
+};
+
 describe('fn:readRecording', () => {
   let voice: Footage;
 
@@ -252,21 +269,9 @@ describe('fn:refineTranscript', () => {
 
     const params = prepare(voice, 28);
     const rough = await readRecording(params);
-    // hears "a" in the first half of each sound and "b" in the second
-    const hear: ReadingParams['wordModel']['hear'] = async (sound) => {
-      const moments = Math.floor(sound.length / 640);
-      const scores = Float32Array.from({ length: moments * 4 }, (_, index) =>
-        index % 4 === (index < moments * 2 ? 2 : 3) ? 9 : 0,
-      );
-
-      return {
-        vocabulary: { '<pad>': 0, '|': 1, 'a': 2, 'b': 3 },
-        sounds: { scores, moments, signs: { silence: 0, space: 1 } },
-      };
-    };
     const exact = await refineTranscript(rough, {
       ...params,
-      wordModel: { prepare: async () => true, hear },
+      wordModel: { prepare: async () => true, hear: hearLetters },
     });
 
     expect(rough.timing).toBe('estimated');
@@ -276,6 +281,13 @@ describe('fn:refineTranscript', () => {
     );
     expect(exact.words[3]!.start).toBeCloseTo(14, 0);
     expect(await refineTranscript(rough, params)).toBe(rough);
+    // the same as with the model from the beginning
+    expect(
+      await readRecording({
+        ...params,
+        wordModel: { prepare: async () => true, hear: hearLetters },
+      }),
+    ).toEqual(exact);
   });
 });
 

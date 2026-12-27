@@ -286,6 +286,11 @@ describe('footage reader', () => {
       'input_text',
       'input_image',
     ]);
+    // there is no time to look for in a picture
+    expect(await studio.transcribe(source, { rate, script: '' })).toEqual(
+      transcript,
+    );
+    expect(requests).toHaveLength(1);
   });
 
   it('should stop and keep what was paid for', async () => {
@@ -339,6 +344,26 @@ describe('footage reader', () => {
 });
 
 describe('cl:TranscriptStore', () => {
+  it('should keep what was heard until all of it is there', async () => {
+    const store = new TranscriptStore(join(directory, 'transcripts'));
+    const key = '1111222233334444';
+    const batches = [{ language: 'en', texts: { 0: 'Hello.' }, scenes: [] }];
+
+    await store.saveDraft(key, batches);
+
+    expect(await store.open(key)).toBeUndefined();
+    expect(await store.openDraft(key)).toEqual(batches);
+
+    await store.save(key, {
+      version: 1,
+      timing: 'exact',
+      words: [],
+      scenes: [],
+    });
+
+    expect(await store.openDraft(key)).toBeUndefined();
+  });
+
   it('should only open files that belong to footage', async () => {
     const store = new TranscriptStore(join(directory, 'transcripts'));
 
