@@ -1,6 +1,6 @@
 import { expect } from 'storybook/test';
 
-import { withFilm } from '#stories';
+import { talk, withFilm } from '#stories';
 
 import { Bench } from './Bench';
 
@@ -64,3 +64,28 @@ export const Layer = showSelected(
 );
 
 export const Zoom = showSelected({ kind: 'zoom', id: 'zoom-1' }, 'Zoom');
+
+export const Line: Story = {
+  decorators: [
+    withFilm(({ getState }) => {
+      getState().edit([
+        { type: 'addLines', lines: [{ text: 'Every week I lost a morning.' }] },
+        {
+          type: 'addTake',
+          take: { line: 'line-1', source: talk.id, in: 0, out: 150 },
+        },
+      ]);
+      getState().select({ kind: 'clip', id: 'clip-1' });
+    }),
+  ],
+  play: async ({ canvas, userEvent }) => {
+    await expect(
+      canvas.getByText('Every week I lost a morning.'),
+    ).toBeVisible();
+    await expect(canvas.getByRole('button', { name: /Take 1/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Clip' }));
+    await expect(
+      canvas.getByRole('button', { name: 'Add a zoom' }),
+    ).toBeVisible();
+  },
+};
