@@ -1,4 +1,4 @@
-import { applyEdits, findSilences, findSpeech } from '#film';
+import { applyEdits, findSpeech } from '#film';
 
 import { prepareSource } from './footage-actions';
 
@@ -31,7 +31,7 @@ export function createTakeActions(tools: StoreTools): TakeActions {
       ]);
       const levels = get().levels[footage.key] ?? new Uint8Array();
       const { film } = get().history;
-      const range = findSpeech(footage, findSilences(levels), film.rate);
+      const range = findSpeech(footage, levels, film.rate);
       const sources: Edit[] = [screenFootage, footage]
         .filter((added) => added !== undefined)
         .map((added) => ({ type: 'addSource', source: added }));
