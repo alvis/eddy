@@ -221,21 +221,54 @@ describe('fn:applyEdit', () => {
   });
 
   it.each([
-    ['at the end of a clip', 'clip-1', [150, 230], [[100, 230], [300, 400]]],
-    ['at the start of a clip', 'clip-2', [260, 310], [[100, 200], [260, 400]]],
-    ['after a clip', 'clip-1', [220, 240], [[100, 200], [220, 240], [300, 400]]],
-    ['before a clip', 'clip-1', [20, 40], [[20, 40], [100, 200], [300, 400]]],
-    ['that closes a gap', 'clip-2', [200, 300], [[100, 400]]],
-    ['that is shown already', 'clip-1', [120, 140], [[100, 200], [300, 400]]],
-    ['beside a clip that is gone', 'clip-9', [0, 9], [[100, 200], [300, 400]]],
-  ] as const)('should bring a part back %s', (_, clip, [start, out], expected) => {
-    const { clips } = applyEdit(film, {
-      type: 'restoreRange',
-      clip,
-      range: { in: start, out },
-    });
+    {
+      place: 'at the end of a clip',
+      clip: 'clip-1',
+      range: { in: 150, out: 230 },
+      expected: '100-230 300-400',
+    },
+    {
+      place: 'at the start of a clip',
+      clip: 'clip-2',
+      range: { in: 260, out: 310 },
+      expected: '100-200 260-400',
+    },
+    {
+      place: 'after a clip',
+      clip: 'clip-1',
+      range: { in: 220, out: 240 },
+      expected: '100-200 220-240 300-400',
+    },
+    {
+      place: 'before a clip',
+      clip: 'clip-1',
+      range: { in: 20, out: 40 },
+      expected: '20-40 100-200 300-400',
+    },
+    {
+      place: 'that closes a gap',
+      clip: 'clip-2',
+      range: { in: 200, out: 300 },
+      expected: '100-400',
+    },
+    {
+      place: 'that is shown already',
+      clip: 'clip-1',
+      range: { in: 120, out: 140 },
+      expected: '100-200 300-400',
+    },
+    {
+      place: 'beside a clip that is gone',
+      clip: 'clip-9',
+      range: { in: 0, out: 9 },
+      expected: '100-200 300-400',
+    },
+  ])('should bring a part back $place', ({ clip, range, expected }) => {
+    const { clips } = applyEdit(film, { type: 'restoreRange', clip, range });
 
-    expect(clips.map((item) => [item.in, item.out])).toEqual(expected);
+    expect(
+      clips.map((item) => `${item.in}-${item.out}`).join(' '),
+    ).toBe(expected);
   });
 
   it('should keep what lies on a clip that becomes part of another', () => {
