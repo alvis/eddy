@@ -17,9 +17,10 @@ const makeLevels = (...lengths: number[]): number[] =>
   );
 
 const vocabulary: Vocabulary = Object.fromEntries(
-  ['<silence>', '<unknown>', ' ', ...'abcdehilmnostwxyé'].map(
-    (sign, index) => [sign, index],
-  ),
+  ['<silence>', '<unknown>', ' ', ...'abcdehilmnostwxyé'].map((sign, index) => [
+    sign,
+    index,
+  ]),
 );
 
 const signs = { silence: 0, space: 2 };
@@ -126,7 +127,10 @@ describe('fn:alignSounds', () => {
 
   it('should give a number the sounds that nothing else explains', () => {
     expect(
-      alignSounds(hear('in_two_days'), spell(['in ', '2 ', 'days'], vocabulary)),
+      alignSounds(
+        hear('in_two_days'),
+        spell(['in ', '2 ', 'days'], vocabulary),
+      ),
     ).toMatchObject([{ first: 0, last: 1 }, {}, { first: 7, last: 10 }]);
   });
 
