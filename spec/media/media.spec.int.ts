@@ -40,17 +40,11 @@ describe('fn:readFootage', () => {
       '-f',
       'lavfi',
       '-i',
-      'color=gray:s=320x180:r=60:d=1',
+      'color=gray:s=320x180:r=60:d=1,setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc',
       '-c:v',
       'libx265',
       '-pix_fmt',
       'yuv420p10le',
-      '-color_trc',
-      'arib-std-b67',
-      '-color_primaries',
-      'bt2020',
-      '-colorspace',
-      'bt2020nc',
     ]);
     const turned = await make('turned.mov', [
       '-display_rotation',
