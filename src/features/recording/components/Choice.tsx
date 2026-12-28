@@ -27,13 +27,11 @@ export const Choice: FC<ChoiceProps> = ({
   onChoose,
   ...selectProps
 }) => (
-  <label className="
-    flex h-7 items-center justify-between gap-3 text-[13px] text-dim
-  ">
+  <label className="flex h-7 items-center gap-3 text-[13px] text-dim">
     <span className="flex-none">{label}</span>
     <select
       className="
-        h-7 max-w-[220px] min-w-[140px] truncate rounded-[7px] border
+        ml-auto h-7 max-w-[220px] min-w-[140px] truncate rounded-[7px] border
         border-edge bg-ground px-2 text-ink
       "
       value={value}
