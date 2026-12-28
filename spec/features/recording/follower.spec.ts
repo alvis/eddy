@@ -117,11 +117,36 @@ describe('cl:Follower', () => {
 
 describe('fn:findHeard', () => {
   it.each([
-    ['Japanese', '以前は十一通のメッセージが必要でした。今は一通です。', '以前は11通のメッセージ', 'が'],
-    ['Cantonese', '以前要發十一個訊息，而家只要一個。', '以前要發十一個信息', '，而'],
-    ['Arabic', 'كان ذلك يستغرق إحدى عشرة رسالة. الآن واحدة تكفي.', 'كان ذلك يستغرق احدى عشرة', ' رسالة'],
-    ['Thai', 'เมื่อก่อนต้องส่งสิบเอ็ดข้อความ ตอนนี้แค่ข้อความเดียว', 'เมื่อก่อนต้องส่งสิบเอ็ด', 'ข้อความ'],
-    ['German', 'Früher brauchte ich elf Nachrichten. Heute nur noch eine.', 'früher brauchte ich', ' elf'],
+    [
+      'Japanese',
+      '以前は十一通のメッセージが必要でした。今は一通です。',
+      '以前は11通のメッセージ',
+      'が',
+    ],
+    [
+      'Cantonese',
+      '以前要發十一個訊息，而家只要一個。',
+      '以前要發十一個信息',
+      '，而',
+    ],
+    [
+      'Arabic',
+      'كان ذلك يستغرق إحدى عشرة رسالة. الآن واحدة تكفي.',
+      'كان ذلك يستغرق احدى عشرة',
+      ' رسالة',
+    ],
+    [
+      'Thai',
+      'เมื่อก่อนต้องส่งสิบเอ็ดข้อความ ตอนนี้แค่ข้อความเดียว',
+      'เมื่อก่อนต้องส่งสิบเอ็ด',
+      'ข้อความ',
+    ],
+    [
+      'German',
+      'Früher brauchte ich elf Nachrichten. Heute nur noch eine.',
+      'früher brauchte ich',
+      ' elf',
+    ],
   ])('should find a place in %s', (...[, line, heard, next]) => {
     const end = findHeard(toLetters(line), toLetters(heard), { from: 0 })!;
 

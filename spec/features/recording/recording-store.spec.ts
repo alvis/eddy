@@ -190,7 +190,8 @@ describe('fn:createRecordingStore', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn<typeof fetch>(
-        async () => new Response(new Uint8Array(400).fill(20).fill(200, 100, 300)),
+        async () =>
+          new Response(new Uint8Array(400).fill(20).fill(200, 100, 300)),
       ),
     );
     vi.stubGlobal('MediaStream', FakeStream);
@@ -225,7 +226,10 @@ describe('fn:createRecordingStore', () => {
     it('should open camera and microphone and let go of them', async () => {
       await open();
 
-      expect(bridge.allowDevice.mock.calls).toEqual([['microphone'], ['camera']]);
+      expect(bridge.allowDevice.mock.calls).toEqual([
+        ['microphone'],
+        ['camera'],
+      ]);
       expect(capture.openStream).toHaveBeenCalledWith({
         camera: undefined,
         microphone: undefined,
@@ -472,7 +476,10 @@ describe('fn:createRecordingStore', () => {
       await wait(() => {
         expect(desk.getState().phase).toBe('lead');
       });
-      expect(session.getState()).toMatchObject({ isPlaying: true, stopAt: 100 });
+      expect(session.getState()).toMatchObject({
+        isPlaying: true,
+        stopAt: 100,
+      });
       await desk.getState().press();
       await started;
 
@@ -508,7 +515,9 @@ describe('fn:createRecordingStore', () => {
       expect(bridge.stopListening).toHaveBeenCalledOnce();
       expect(ends.awake).toHaveBeenCalledOnce();
       expect(ends.sound).toHaveBeenCalledOnce();
-      expect(desk.getState().remarks[0]).toMatch(/^2\.\d s, planned 2\.1 s\.$/u);
+      expect(desk.getState().remarks[0]).toMatch(
+        /^2\.\d s, planned 2\.1 s\.$/u,
+      );
 
       await desk.getState().keep();
 
@@ -517,7 +526,10 @@ describe('fn:createRecordingStore', () => {
         { source: 'source-4' },
         { source: 'source-1' },
       ]);
-      expect(desk.getState()).toMatchObject({ phase: 'idle', saved: undefined });
+      expect(desk.getState()).toMatchObject({
+        phase: 'idle',
+        saved: undefined,
+      });
     });
 
     it('should count down where nothing is before the line', async () => {
@@ -604,7 +616,9 @@ describe('fn:createRecordingStore', () => {
     });
 
     it('should tell what went wrong', async () => {
-      capture.recordStreams.mockRejectedValueOnce(new Error('The disk is full.'));
+      capture.recordStreams.mockRejectedValueOnce(
+        new Error('The disk is full.'),
+      );
       desk.getState().changeSettings({ countdown: 0 });
       await desk.getState().chooseLine('line-1');
       await desk.getState().start();
@@ -665,9 +679,9 @@ describe('fn:createRecordingStore', () => {
     });
 
     it('should go from one missing line to the next', async () => {
-      session.getState().edit([
-        { type: 'addLines', lines: [{ text: 'It is free.' }] },
-      ]);
+      session
+        .getState()
+        .edit([{ type: 'addLines', lines: [{ text: 'It is free.' }] }]);
       desk.getState().changeSettings({ kind: 'missing', countdown: 0 });
       await wait(() => {
         expect(desk.getState().stream).toBe(person);
@@ -724,7 +738,8 @@ describe('fn:createRecordingStore', () => {
 
       expect(capture.recordStreams).toHaveBeenLastCalledWith(
         [expect.objectContaining({ name: 'Line 1, take 3' })],
-        expect.anything(), expect.anything(),
+        expect.anything(),
+        expect.anything(),
       );
     });
 

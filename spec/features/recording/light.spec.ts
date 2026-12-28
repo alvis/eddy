@@ -48,8 +48,14 @@ describe('fn:measureLight', () => {
     );
     expect(drawImage).toHaveBeenCalledWith(
       expect.anything(),
-      320, 90, 160, 90,
-      0, 0, 1, 1,
+      320,
+      90,
+      160,
+      90,
+      0,
+      0,
+      1,
+      1,
     );
   });
 

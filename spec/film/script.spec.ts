@@ -101,7 +101,11 @@ describe('fn:applyEdit', () => {
         type: 'addTake',
         take: { line: 'line-1', source: 'source-1', in: 600, out: 640 },
       },
-      { type: 'cutRanges', source: 'source-1', ranges: [{ in: 140, out: 160 }] },
+      {
+        type: 'cutRanges',
+        source: 'source-1',
+        ranges: [{ in: 140, out: 160 }],
+      },
       {
         type: 'setJoin',
         clip: 'clip-2',
@@ -166,7 +170,10 @@ describe('fn:applyEdit', () => {
         },
       },
     ]);
-    const first = applyEdit(withScreens, { type: 'chooseTake', take: 'take-4' });
+    const first = applyEdit(withScreens, {
+      type: 'chooseTake',
+      take: 'take-4',
+    });
 
     it('should show it from its first frame', () => {
       expect(first.pieces).toEqual([
@@ -181,7 +188,9 @@ describe('fn:applyEdit', () => {
           place: 'bubble',
         },
       ]);
-      expect(layoutFilm(first).pieces).toMatchObject([{ start: 120, end: 160 }]);
+      expect(layoutFilm(first).pieces).toMatchObject([
+        { start: 120, end: 160 },
+      ]);
     });
 
     it('should give the place of the old screen to the new one', () => {
@@ -306,7 +315,10 @@ describe('fn:estimateSeconds', () => {
 
     // about 150 words a minute, and 300 signs a minute in Chinese
     expect(estimateSeconds(english)).toBeCloseTo(4.4, 0);
-    expect(estimateSeconds('以前要發十一個訊息，現在只要一個。')).toBeCloseTo(4, 0);
+    expect(estimateSeconds('以前要發十一個訊息，現在只要一個。')).toBeCloseTo(
+      4,
+      0,
+    );
     expect(estimateSeconds('')).toBe(0);
   });
 });

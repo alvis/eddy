@@ -57,9 +57,9 @@ describe('fn:findSpeech', () => {
     const whole = { in: 0, out: 60 };
 
     expect(findSpeech({ frames: 60 }, [], rate)).toEqual(whole);
-    expect(
-      findSpeech({ frames: 60 }, createLevels([200, 200]), rate),
-    ).toEqual(whole);
+    expect(findSpeech({ frames: 60 }, createLevels([200, 200]), rate)).toEqual(
+      whole,
+    );
     expect(findSpeech({ frames: 60 }, createLevels([0, 200]), rate)).toEqual(
       whole,
     );

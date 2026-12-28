@@ -83,7 +83,10 @@ describe('fn:measurePace', () => {
   it('should compare the takes with a calm speaker', () => {
     const { lines } = film;
     const measure = (text: string): number =>
-      measurePace({ ...film, lines: [{ ...lines[0]!, text }, ...lines.slice(1)] });
+      measurePace({
+        ...film,
+        lines: [{ ...lines[0]!, text }, ...lines.slice(1)],
+      });
 
     expect(measurePace(empty)).toBe(1);
     expect(measurePace(film)).toBeGreaterThan(1);

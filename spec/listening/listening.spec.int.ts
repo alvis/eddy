@@ -287,7 +287,9 @@ describe('fn:refineTranscript', () => {
         ...params,
         wordModel: {
           prepare: async () => true,
-          hear: async () => { throw new Error('out of memory'); },
+          hear: async () => {
+            throw new Error('out of memory');
+          },
         },
       }),
     ).toEqual(rough);

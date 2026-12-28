@@ -44,7 +44,12 @@ const findBeep = async (name: string): Promise<number> => {
 
 const readStreams = async (name: string): Promise<string[]> => {
   const { stdout } = await runTool('ffprobe', [
-    '-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0',
+    '-v',
+    'error',
+    '-show_entries',
+    'stream=codec_type',
+    '-of',
+    'csv=p=0',
     join(context.films, 'Launch', 'Recordings', name),
   ]);
 
