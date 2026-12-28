@@ -188,9 +188,6 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.25.0
         version: 1.25.0(zod@4.6.7)
-      '@fontsource-variable/literata':
-        specifier: ^6.0.0
-        version: 6.0.0
       onnxruntime-node:
         specifier: ^1.31.1
         version: 1.31.1
@@ -214,6 +211,9 @@ importers:
         version: 5.1.1(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
       '@fontsource-variable/instrument-sans':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource-variable/literata':
         specifier: ^6.0.0
         version: 6.0.0
       '@presetter/preset-esm':

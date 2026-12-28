@@ -4,7 +4,10 @@ import {
   applyEdit,
   applyEdits,
   describeEdit,
+  estimateBreath,
   estimateSeconds,
+  estimateSpeech,
+  findLineSpan,
   findTake,
   isOutdated,
   layoutFilm,
@@ -317,6 +320,32 @@ describe('fn:estimateSeconds', () => {
       0,
     );
     expect(estimateSeconds('')).toBe(0);
+  });
+});
+
+describe('fn:estimateSpeech', () => {
+  it('should measure the voice without the breaths', () => {
+    expect(estimateSpeech('One, two.')).toBeCloseTo(0.45);
+    expect(estimateSpeech('...')).toBe(0);
+  });
+});
+
+describe('fn:estimateBreath', () => {
+  it('should breathe longest at the end of a sentence', () => {
+    const [end, comma, word] = ['one。', 'one、', 'one '].map((shown) =>
+      estimateBreath({ text: 'one', shown }),
+    );
+
+    expect(end).toBeGreaterThan(comma!);
+    expect(comma).toBeGreaterThan(word!);
+  });
+});
+
+describe('fn:findLineSpan', () => {
+  it('should find the clips of a line, or where they belong', () => {
+    expect(findLineSpan(scripted, 'line-1')).toEqual({ first: 0, end: 1 });
+    expect(findLineSpan(scripted, 'line-2')).toEqual({ first: 1, end: 1 });
+    expect(findLineSpan(scripted, 'line-3')).toEqual({ first: 1, end: 2 });
   });
 });
 

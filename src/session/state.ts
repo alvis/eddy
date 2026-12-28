@@ -122,6 +122,8 @@ export interface ViewActions {
   /** plays a part of the film, until it ends or the person stops it */
   playSpan: (span: Span) => Promise<void>;
   select: (selection?: Selection) => void;
+  /** tells the person what went wrong */
+  notify: (reason: unknown) => void;
   setScale: (scale: number) => void;
   /** marks words of the script, none without a marking */
   mark: (marking?: Marking) => void;
@@ -139,6 +141,31 @@ export interface FootageActions {
   /** lets the person choose files and imports them */
   chooseFootage: () => Promise<void>;
   importFiles: (paths: string[]) => Promise<void>;
+}
+
+/** files that were just recorded */
+export interface Recorded {
+  path: string;
+  /** what the screen showed meanwhile */
+  screen?: string;
+  /** line that was said, absent when somebody spoke freely */
+  line?: string;
+}
+
+/** recording that is part of the film's footage */
+export interface SavedTake extends SourceRange {
+  /** id of its source */
+  source: string;
+  /** id of the take, absent without a line */
+  take?: string;
+}
+
+/** ways to use what was recorded */
+export interface TakeActions {
+  /** adds a recording to the footage, without the silence around the words */
+  saveTake: (recorded: Recorded) => Promise<SavedTake>;
+  /** puts a recording in the film, where the script wants its line */
+  keepTake: (saved: SavedTake) => void;
 }
 
 /** ways to know what is said and seen */
@@ -209,6 +236,7 @@ export type SessionActions = AccountActions &
   HistoryActions &
   ListeningActions &
   SuggestionActions &
+  TakeActions &
   ViewActions;
 
 /** store of an open film */

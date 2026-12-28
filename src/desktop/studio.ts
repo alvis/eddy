@@ -8,6 +8,7 @@ import { createFootageReader } from './footage-reader';
 import { FilmLibrary } from './library';
 import { PreviewDesk } from './previews';
 import { RecordingDesk } from './recordings';
+import { SpeechService } from './speech';
 import { SpendingBook } from './spending';
 
 import type { StudioApi, StudioEvents } from '#bridge';
@@ -15,6 +16,7 @@ import type { WordModel } from '#listening';
 
 import type { Accounts } from './accounts';
 import type { Config } from './config';
+import type { Wallet } from './paid-call';
 
 /** folder beside the film for what is recorded in the app */
 const RECORDINGS = 'Recordings';
@@ -85,5 +87,32 @@ export function createStudio(params: StudioParams): StudioApi {
     readSpending: async () => spending.read(),
     ...createFootageReader({ ...params, spending, desk }),
     ...createAssistant({ ...params, spending, library }),
+    ...createSpeechCalls({ ...params, spending }),
+  };
+}
+
+/**
+ * builds the calls that turn speech into words
+ * @param params what the desktop side needs, with what was spent so far
+ * @returns calls of the window
+ */
+function createSpeechCalls(
+  params: Pick<StudioParams, 'announce' | 'config'> & Wallet,
+): Pick<StudioApi, 'sendSound' | 'startListening' | 'stopListening'> {
+  const { config, accounts, spending, announce } = params;
+  const speech = new SpeechService({
+    model: config.models.prompter,
+    wallet: { accounts, spending },
+    onHeard: (text) => {
+      announce('heard', { text });
+    },
+  });
+
+  return {
+    startListening: async (hints) => speech.start(hints),
+    sendSound: async (part) => {
+      speech.send(part);
+    },
+    stopListening: async () => speech.stop(),
   };
 }

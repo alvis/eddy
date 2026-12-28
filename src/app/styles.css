@@ -7,7 +7,7 @@
 @theme {
   --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
 
-  /* words that somebody says */
+  /* words that are said, easy to read from a chair */
   --font-script: 'Literata Variable', Georgia, serif;
 
   /* neutral grays, so the colors of a film can be judged */
@@ -21,6 +21,8 @@
   --color-dim: #a5a5ab;
   --color-faint: #8f8f96;
   --color-alert: #ff7a6d;
+  --color-good: #5cb176;
+  --color-record: #ff5a4f;
 
   /* belongs to the assistant and to nothing else */
   --color-eddy: #c8f04f;
@@ -88,6 +90,16 @@
     border-radius: 50%;
     background: var(--color-ink);
   }
+}
+
+/* rows that come and go fade instead of being cut through */
+@utility prompter-edges {
+  mask-image: linear-gradient(
+    transparent,
+    #000 0.15em,
+    #000 calc(100% - 0.15em),
+    transparent
+  );
 }
 
 /* narrow enough to leave the layers their room */

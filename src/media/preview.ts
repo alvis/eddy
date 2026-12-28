@@ -2,7 +2,12 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { LEVEL_MAX, PREVIEW_FILES, STRIP_COLUMNS } from '#bridge';
+import {
+  LEVEL_DECIBELS,
+  LEVEL_MAX,
+  PREVIEW_FILES,
+  STRIP_COLUMNS,
+} from '#bridge';
 import { LEVELS_PER_SECOND, toSeconds } from '#film';
 
 import { runTool } from './tool';
@@ -23,9 +28,6 @@ const KEYFRAME_INTERVAL = 15;
 
 /** samples per second that are enough to measure loudness */
 const LEVEL_SAMPLE_RATE = 8000;
-
-/** quietest level that is told apart, in decibels */
-const QUIETEST = -72;
 
 /** unit of the times ffmpeg reports */
 const MICROSECONDS_PER_SECOND = 1_000_000;
@@ -258,7 +260,7 @@ function measureLevels(sound: Buffer): Uint8Array {
     const decibels = DECIBELS_PER_DECADE * Math.log10(peak / SAMPLE_MAX);
 
     levels[index] = Math.round(
-      Math.max(0, 1 - decibels / QUIETEST) * LEVEL_MAX,
+      Math.max(0, 1 + decibels / LEVEL_DECIBELS) * LEVEL_MAX,
     );
   }
 

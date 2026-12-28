@@ -1,5 +1,5 @@
 import { createIds } from '../ids';
-import { findTake } from '../script';
+import { findLineSpan, findTake } from '../script';
 
 import { replaceClips } from './anchors';
 import { addPiece } from './layers';
@@ -47,7 +47,7 @@ export function chooseTake(film: Film, edit: EditOf<'chooseTake'>): Film {
           },
           { replaced, clip },
         )
-      : insertClip(film, { clip, index: findPosition(film, take.line) });
+      : insertClip(film, { clip, index: findLineSpan(film, take.line).first });
 
   return addScreen(changed, { take, clip, old: screens.at(0) });
 }
@@ -119,23 +119,6 @@ function insertClip(
       .toSpliced(index, 0, clip)
       .map((item) => ({ origin: item.id, clip: item })),
   );
-}
-
-/**
- * finds where the script wants a line that is not in the film
- * @param film film to look at
- * @param line line to place
- * @returns position after the lines before it, or before the ones after it
- */
-function findPosition(film: Film, line: string): number {
-  const getOrder = (id?: string): number =>
-    film.lines.findIndex((candidate) => candidate.id === id);
-  const order = getOrder(line);
-  const orders = film.clips.map((clip) => getOrder(findTake(film, clip)?.line));
-  const before = orders.findLastIndex((other) => other >= 0 && other < order);
-  const after = orders.findIndex((other) => other > order);
-
-  return before >= 0 ? before + 1 : after >= 0 ? after : film.clips.length;
 }
 
 /**

@@ -18,6 +18,7 @@ export {
 } from './scripts';
 export { createSessionStore } from './session-store';
 export { selectFilm } from './state';
+export { getKeepEdits } from './take-actions';
 export { findTopic } from './topic';
 export {
   SessionContext,
@@ -25,6 +26,7 @@ export {
   useSession,
   useSessionStore,
 } from './use-session';
+export { getReason } from './reasons';
 export { SCALE_LIMITS } from './view-actions';
 
 export type { Anchor } from './anchor';
@@ -33,6 +35,8 @@ export type { Script } from './scripts';
 export type {
   ExportState,
   Marking,
+  Recorded,
+  SavedTake,
   Selection,
   SessionActions,
   SessionState,

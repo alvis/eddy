@@ -26,6 +26,8 @@ const configSchema = z.object({
     .prefault({}),
   models: z
     .object({
+      /** listens while somebody reads, so the text can follow */
+      prompter: z.string().default('gpt-live-transcribe'),
       /** watches and hears recordings, a model of OpenAI */
       footage: z.string().default('gpt-6.3-astra'),
       /** plans, writes and edits as Eddy, a model of Claude */

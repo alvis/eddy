@@ -1,4 +1,5 @@
 import { EditingWorkspace } from '#features/editing';
+import { RecordingWorkspace } from '#features/recording';
 import { WritingWorkspace } from '#features/writing';
 
 import type { ReactElement } from 'react';
@@ -13,7 +14,7 @@ export const WORKSPACES: Array<{
   render?: () => ReactElement;
 }> = [
   { value: 'write', label: 'Write', render: () => <WritingWorkspace /> },
-  { value: 'record', label: 'Record' },
+  { value: 'record', label: 'Record', render: () => <RecordingWorkspace /> },
   { value: 'edit', label: 'Edit', render: () => <EditingWorkspace /> },
   { value: 'versions', label: 'Versions' },
   { value: 'review', label: 'Review' },

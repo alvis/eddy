@@ -287,13 +287,16 @@ export function createBridge(calls: Partial<StudioBridge> = {}): StudioBridge {
     saveTalk: fn(),
     readPreferences: fn(async () => ({ tools: {} })),
     savePreferences: fn(),
-    allowDevice: fn(),
+    allowDevice: fn(async () => true),
     listScreens: fn(),
     chooseScreen: fn(),
     startRecording: fn(),
     writeRecording: fn(),
     finishRecording: fn(),
-    rescueRecordings: fn(),
+    rescueRecordings: fn(async () => []),
+    startListening: fn(),
+    sendSound: fn(),
+    stopListening: fn(),
     getDroppedPath: ({ name }) => `/dropped/${name}`,
     subscribe: () => fn(),
     ...calls,
@@ -306,14 +309,18 @@ export const opened = {} as { store: SessionStore };
 /**
  * opens the example film around a story
  * @param prepare changes the film before the story begins
+ * @param calls answers of the desktop side that differ from the usual ones
  * @returns decorator
  */
-export function withFilm(prepare?: (store: SessionStore) => void): Decorator {
+export function withFilm(
+  prepare?: (store: SessionStore) => void,
+  calls?: Partial<StudioBridge>,
+): Decorator {
   return (Story) => {
     const [store] = useState(() => {
       const created = createSessionStore(
         { id: film.name, film },
-        createBridge(),
+        createBridge(calls),
       );
 
       created.setState({

@@ -53,8 +53,18 @@ export interface ScreenChoice {
   name: string;
 }
 
+/** what helps to understand somebody who reads a script */
+export interface ListeningHints {
+  /** language that is spoken, found from the voice when it is not set */
+  language?: string;
+  /** text that is read */
+  script: string;
+}
+
 /** news from the desktop side while something takes time */
 export interface StudioEvents {
+  /** everything that was understood since listening began */
+  heard: { text: string };
   transcribeProgress: { key: string; share: number };
   /** download of the model that finds the time of each word */
   wordModelProgress: { share: number };
@@ -93,6 +103,11 @@ export interface StudioApi {
   finishRecording: (id: string) => Promise<string>;
   /** finishes what was cut off by a crash and returns the files */
   rescueRecordings: (film: string) => Promise<string[]>;
+  /** begins to turn speech into words, and fails without an account for it */
+  startListening: (hints: ListeningHints) => Promise<void>;
+  /** hands over the next sound, one channel with 24000 samples of 16 bits a second */
+  sendSound: (part: Uint8Array) => Promise<void>;
+  stopListening: () => Promise<void>;
   /** shows a file in its folder */
   showFile: (path: string) => Promise<void>;
   listAccounts: () => Promise<Account[]>;

@@ -15,3 +15,6 @@ export const STRIP_COLUMNS = 30;
 
 /** highest value of a level in the levels file */
 export const LEVEL_MAX = 255;
+
+/** decibels between the lowest and the highest level */
+export const LEVEL_DECIBELS = 72;

@@ -7,6 +7,7 @@ import {
   splitAtPlayhead,
   stepToCut,
   createSessionStore,
+  getKeepEdits,
 } from '#session';
 
 import { film } from '../film/fixtures';
@@ -432,6 +433,76 @@ describe('open film', () => {
       splitAtPlayhead(empty);
 
       expect(empty.getState().history.done).toEqual([]);
+    });
+  });
+
+  describe('recordings', () => {
+    const recorded = { path: '/new.mov' };
+
+    beforeEach(() => {
+      // one second of the room, two of speech and one of the room
+      vi.mocked(fetch).mockResolvedValue(
+        new Response(new Uint8Array(400).fill(20).fill(200, 100, 300)),
+      );
+      store
+        .getState()
+        .edit([{ type: 'addLines', lines: [{ text: 'Now it takes one.' }] }]);
+    });
+
+    it('should save a take with its screen and put it in the film', async () => {
+      const { saveTake, keepTake } = store.getState();
+
+      bridge.readFootage.mockResolvedValueOnce({ ...footage, key: 'camera' });
+
+      const saved = await saveTake({
+        ...recorded,
+        line: 'line-1',
+        screen: '/new screen.mov',
+      });
+
+      expect(saved).toEqual({
+        source: 'source-5',
+        take: 'take-1',
+        in: 26,
+        out: 96,
+      });
+      expect(store.getState().history.film.takes).toEqual([
+        {
+          id: 'take-1',
+          line: 'line-1',
+          source: 'source-5',
+          in: 26,
+          out: 96,
+          screen: { source: 'source-4', shift: 0 },
+          text: 'Now it takes one.',
+        },
+      ]);
+
+      keepTake(saved);
+
+      const { clips, pieces } = store.getState().history.film;
+
+      expect(clips.at(-1)).toMatchObject({ source: 'source-5', in: 26 });
+      expect(pieces).toMatchObject([{ source: 'source-4', in: 26 }]);
+    });
+
+    it('should save and use a recording that belongs to no line', async () => {
+      const saved = await store.getState().saveTake(recorded);
+
+      expect(saved).toMatchObject({ source: 'source-4', in: 26, out: 96 });
+      expect(store.getState().history.film.takes).toEqual([]);
+      expect(getKeepEdits(saved)).toEqual([
+        { type: 'addClips', clips: [{ source: 'source-4', in: 26, out: 96 }] },
+      ]);
+    });
+
+    it('should use the whole recording when its sound cannot be read', async () => {
+      vi.mocked(fetch).mockRejectedValue(new Error('gone'));
+
+      expect(await store.getState().saveTake(recorded)).toMatchObject({
+        in: 0,
+        out: 120,
+      });
     });
   });
 

@@ -13,6 +13,7 @@ import { createHistoryActions } from './history-actions';
 import { createListeningActions } from './listening-actions';
 import { getReason } from './reasons';
 import { createSuggestionActions } from './suggestion-actions';
+import { createTakeActions } from './take-actions';
 import { createViewActions } from './view-actions';
 
 import type { OpenedFilm, StudioBridge } from '#bridge';
@@ -77,6 +78,7 @@ export function createSessionStore(
       ...createHistoryActions(tools),
       ...createViewActions(tools),
       ...createFootageActions(tools),
+      ...createTakeActions(tools),
       ...createArrangeActions(tools),
       ...createExportActions(tools),
     };

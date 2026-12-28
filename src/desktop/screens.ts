@@ -17,13 +17,18 @@ export function captureScreens(): Pick<
     const own = new Set(
       BrowserWindow.getAllWindows().map((window) => window.getMediaSourceId()),
     );
-    const sources = await desktopCapturer.getSources({
-      types: ['screen', 'window'],
-      // pictures of all windows take time, and only the names are shown
-      thumbnailSize: { width: 0, height: 0 },
-    });
+    // asked one by one, as a system that cannot list windows then still has screens
+    const sources = await Promise.all(
+      (['screen', 'window'] as const).map(async (type) =>
+        desktopCapturer.getSources({
+          types: [type],
+          // pictures of all windows take time, and only the names are shown
+          thumbnailSize: { width: 0, height: 0 },
+        }),
+      ),
+    );
 
-    return sources.filter(({ id }) => !own.has(id));
+    return sources.flat().filter(({ id }) => !own.has(id));
   };
 
   session.defaultSession.setDisplayMediaRequestHandler((_, answer) => {

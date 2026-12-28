@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findSilences } from '#film';
+import { findSilences, findSpeech } from '#film';
 
 // builds levels from pairs of value and length in hundredths of a second
 const createLevels = (
@@ -31,5 +31,37 @@ describe('fn:findSilences', () => {
       { start: 0, end: 2 },
     ]);
     expect(findSilences(new Uint8Array())).toEqual([]);
+  });
+});
+
+describe('fn:findSpeech', () => {
+  const rate = { num: 30, den: 1 };
+
+  it('should leave out the silence before and after the words', () => {
+    const levels = createLevels(
+      [20, 100],
+      [200, 100],
+      [20, 50],
+      [200, 100],
+      [20, 150],
+    );
+
+    // the picture is often a little longer than the sound
+    expect(findSpeech({ frames: 153 }, levels, rate)).toEqual({
+      in: 26,
+      out: 111,
+    });
+  });
+
+  it('should keep a recording that has nothing else, or no words at all', () => {
+    const whole = { in: 0, out: 60 };
+
+    expect(findSpeech({ frames: 60 }, [], rate)).toEqual(whole);
+    expect(findSpeech({ frames: 60 }, createLevels([200, 200]), rate)).toEqual(
+      whole,
+    );
+    expect(findSpeech({ frames: 60 }, createLevels([0, 200]), rate)).toEqual(
+      whole,
+    );
   });
 });

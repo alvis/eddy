@@ -16,6 +16,7 @@ const DRAWINGS = {
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   down: <path d="M6 9l6 6 6-6" />,
+  edit: <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />,
   film: (
     <>
       <rect height="14" rx="1.5" width="18" x="3" y="5" />

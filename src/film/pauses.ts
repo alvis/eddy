@@ -125,6 +125,33 @@ export function findPauses(
 }
 
 /**
+ * finds the part of a recording in which somebody speaks
+ * @param source recording
+ * @param levels its loudness, which may end a little before its picture
+ * @param rate frame rate of the film
+ * @returns range from the first word to the last one, all of it without words
+ */
+export function findSpeech(
+  source: Pick<Source, 'frames'>,
+  levels: ArrayLike<number>,
+  rate: FrameRate,
+): SourceRange {
+  const { frames = 0 } = source;
+  const silences = findSilences(levels);
+  const [first] = silences;
+  const last = silences.at(-1);
+  const isOpen = first?.start === 0;
+  const isClosed = last?.end === levels.length / LEVELS_PER_SECOND;
+  const start = isOpen ? toFrames(first.end - DEFAULT_LEAD, rate) : 0;
+  const end = isClosed ? toFrames(last.start + DEFAULT_TAIL, rate) : frames;
+  const isSilent = isOpen && isClosed && first === last;
+
+  return isSilent
+    ? { in: 0, out: frames }
+    : { in: Math.max(0, start), out: Math.min(end, frames) };
+}
+
+/**
  * takes out the pauses that the main lane still shows
  * @param film film to tighten
  * @param levels loudness of its sources, by fingerprint

@@ -70,6 +70,7 @@ describe('fn:readConfig', () => {
       files: { films: join(homedir(), 'Movies/Eddy') },
       tools: { ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' },
       models: {
+        prompter: 'gpt-live-transcribe',
         footage: 'gpt-6.3-astra',
         eddy: 'claude-opus-5-6',
         effort: 'medium',
@@ -228,6 +229,56 @@ describe('fn:createStudio', () => {
 
     await studio.cancelExport();
     await outcome;
+  });
+});
+
+describe('fn:createStudio, listening', () => {
+  it('should tell the window which words were understood', async () => {
+    // answers the first message with a word
+    class Service extends EventTarget {
+      public static readonly OPEN = 1;
+      public readonly readyState = Service.OPEN;
+
+      constructor() {
+        super();
+        setTimeout(() => this.dispatchEvent(new Event('open')), 0);
+      }
+
+      public send(): void {
+        const data = JSON.stringify({
+          type: 'conversation.item.input_audio_transcription.delta',
+          item_id: 'item-1',
+          delta: 'Now',
+        });
+
+        this.dispatchEvent(new MessageEvent('message', { data }));
+      }
+
+      public close(): void {
+        this.dispatchEvent(new Event('close'));
+      }
+    }
+
+    vi.stubGlobal('WebSocket', Service);
+    await studio.startListening({ script: 'Now it takes one.' });
+
+    expect(params.announce).toHaveBeenCalledWith('heard', { text: 'Now' });
+
+    await studio.stopListening();
+    vi.unstubAllGlobals();
+  });
+
+  it('should not listen once the month is paid up', async () => {
+    const poor = createStudio({
+      ...params,
+      config: { ...config, spending: { monthly: 0 } },
+    });
+
+    await expect(poor.startListening({ script: 'One.' })).rejects.toThrow(
+      'month',
+    );
+    await expect(studio.sendSound(new Uint8Array(2))).resolves.toBeUndefined();
+    await expect(studio.stopListening()).resolves.toBeUndefined();
   });
 });
 
