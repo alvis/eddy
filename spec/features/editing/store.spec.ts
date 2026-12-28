@@ -1,0 +1,490 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { applyEdit, createFilm } from '#film';
+
+import {
+  removeSelection,
+  splitAtPlayhead,
+  stepToCut,
+} from '../../../src/features/editing/stores/commands';
+import { createEditingStore } from '../../../src/features/editing/stores/editing-store';
+
+import { film } from '../../film/fixtures';
+
+import type { StudioBridge } from '#bridge';
+
+import type { EditingStore } from '../../../src/features/editing/stores/state';
+
+/** one second of speech, two of silence and one of speech, in hundredths */
+const levels = new Uint8Array(400).fill(200).fill(20, 100, 300);
+
+const listeners = new Map<string, (event: never) => void>();
+
+const footage = {
+  key: 'new',
+  name: 'new.mov',
+  path: '/new.mov',
+  kind: 'video',
+  frames: 120,
+  hasSound: true,
+} as const;
+
+const bridge = {
+  listFilms: vi.fn<StudioBridge['listFilms']>(),
+  createFilm: vi.fn<StudioBridge['createFilm']>(),
+  openFilm: vi.fn<StudioBridge['openFilm']>(),
+  saveFilm: vi.fn<StudioBridge['saveFilm']>(async () => {}),
+  chooseFootage: vi.fn<StudioBridge['chooseFootage']>(async () => ['/new.mov']),
+  readFootage: vi.fn<StudioBridge['readFootage']>(async () => footage),
+  preparePreview: vi.fn<StudioBridge['preparePreview']>(async () => {}),
+  exportFilm: vi.fn<StudioBridge['exportFilm']>(async () => '/film.mp4'),
+  cancelExport: vi.fn<StudioBridge['cancelExport']>(async () => {}),
+  showFile: vi.fn<StudioBridge['showFile']>(),
+  getDroppedPath: vi.fn<StudioBridge['getDroppedPath']>(),
+  subscribe: (name, listener) => {
+    listeners.set(name, listener);
+
+    return () => {
+      listeners.delete(name);
+    };
+  },
+} satisfies StudioBridge;
+
+const announce = (name: string, event: unknown): void => {
+  listeners.get(name)?.(event as never);
+};
+
+describe('open film', () => {
+  let store: EditingStore;
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(async () => new Response(levels)),
+    );
+    store = createEditingStore({ id: 'Launch', film }, bridge);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  describe('fn:createEditingStore', () => {
+    describe('changing the film', () => {
+      it('should make one step, save it and take it back', async () => {
+        const { edit, undo, redo } = store.getState();
+
+        edit([
+          { type: 'removeClip', clip: 'clip-1' },
+          { type: 'rename', name: 'Short' },
+        ]);
+
+        const { history } = store.getState();
+
+        expect(history.film.name).toBe('Short');
+        expect(history.done.map(({ label }) => label)).toEqual([
+          'Renamed the film to Short',
+        ]);
+
+        undo();
+        expect(store.getState().history.film).toBe(film);
+
+        redo();
+        expect(store.getState().history.film.name).toBe('Short');
+        await vi.waitFor(() =>
+          expect(bridge.saveFilm).toHaveBeenCalledTimes(3),
+        );
+        expect(bridge.saveFilm).toHaveBeenLastCalledWith(
+          'Launch',
+          history.film,
+        );
+      });
+
+      it('should do nothing without edits or without a change', () => {
+        store.getState().edit([]);
+        store.getState().undo();
+
+        expect(store.getState().history.done).toEqual([]);
+        expect(bridge.saveFilm).not.toHaveBeenCalled();
+      });
+
+      it('should tell when a film cannot be saved', async () => {
+        bridge.saveFilm.mockRejectedValueOnce('the disk is full');
+        store.getState().edit([{ type: 'rename', name: 'Short' }]);
+
+        await vi.waitFor(() =>
+          expect(store.getState().notice).toBe('the disk is full'),
+        );
+        store.getState().dismissNotice();
+        expect(store.getState().notice).toBeUndefined();
+      });
+
+      it('should show a draft until it is kept or dropped', () => {
+        const { tryEdits, finishDraft } = store.getState();
+
+        tryEdits([{ type: 'rename', name: 'Draft' }]);
+        expect(store.getState().draft?.film.name).toBe('Draft');
+        expect(store.getState().history.film).toBe(film);
+
+        finishDraft(false);
+        expect(store.getState().draft).toBeUndefined();
+        expect(store.getState().history.film).toBe(film);
+
+        tryEdits([{ type: 'rename', name: 'Kept' }]);
+        finishDraft(true);
+        expect(store.getState().history.film.name).toBe('Kept');
+      });
+
+      it('should keep the playhead and the selection valid', () => {
+        const { seek, select, edit } = store.getState();
+
+        seek(190);
+        select({ kind: 'clip', id: 'clip-2' });
+        edit([{ type: 'removeClip', clip: 'clip-1' }]);
+        expect(store.getState()).toMatchObject({
+          frame: 100,
+          selection: { id: 'clip-2' },
+        });
+
+        edit([{ type: 'removeClip', clip: 'clip-2' }]);
+        expect(store.getState().frame).toBe(0);
+        expect(store.getState().selection).toBeUndefined();
+      });
+    });
+
+    describe('looking at the film', () => {
+      it('should keep the playhead inside the film', () => {
+        store.getState().seek(-5);
+        expect(store.getState().frame).toBe(0);
+        store.getState().seek(999);
+        expect(store.getState().frame).toBe(200);
+      });
+
+      it('should play again from the start after the end', () => {
+        const { seek, setPlaying } = store.getState();
+
+        seek(200);
+        setPlaying(true);
+        expect(store.getState()).toMatchObject({ isPlaying: true, frame: 0 });
+
+        seek(50);
+        setPlaying(false);
+        expect(store.getState()).toMatchObject({ isPlaying: false, frame: 50 });
+      });
+
+      it('should not play an empty film', () => {
+        const empty = createEditingStore(
+          { id: 'Empty', film: createFilm('Empty') },
+          bridge,
+        );
+
+        empty.getState().setPlaying(true);
+
+        expect(empty.getState().isPlaying).toBe(false);
+      });
+
+      it('should limit the size of the timeline', () => {
+        store.getState().setScale(9999);
+        expect(store.getState().scale).toBe(240);
+        store.getState().setScale(0);
+        expect(store.getState().scale).toBe(1);
+      });
+    });
+
+    describe('bringing files in', () => {
+      it('should prepare what the film already uses', async () => {
+        const stop = store.getState().connect();
+
+        announce('previewProgress', { key: 'talk', share: 0.5 });
+        expect(store.getState().previews.talk).toBe(0.5);
+
+        await vi.waitFor(() =>
+          expect(store.getState().previews).toEqual({
+            talk: 1,
+            screen: 1,
+            song: 1,
+          }),
+        );
+        // late news does not take back that it is ready
+        announce('previewProgress', { key: 'talk', share: 1 });
+        expect(store.getState().previews.talk).toBe(1);
+        expect(store.getState().levels.talk).toEqual(levels);
+        expect(store.getState().levels.screen).toBeUndefined();
+
+        stop();
+        expect(listeners.has('previewProgress')).toBe(false);
+      });
+
+      it('should add chosen files once', async () => {
+        await store.getState().chooseFootage();
+        await store.getState().importFiles(['/new.mov']);
+
+        const { history, importing } = store.getState();
+
+        expect(history.film.sources.map(({ key }) => key)).toEqual([
+          'talk',
+          'screen',
+          'song',
+          'new',
+        ]);
+        expect(importing).toEqual([]);
+      });
+
+      it('should tell what went wrong with a file', async () => {
+        bridge.readFootage.mockRejectedValueOnce(
+          new Error(
+            "Error invoking remote method 'eddy:readFootage': Error: no picture",
+          ),
+        );
+        await store.getState().importFiles(['/broken.mov']);
+        expect(store.getState().notice).toBe('no picture');
+
+        bridge.preparePreview.mockRejectedValueOnce(new Error('no room left'));
+        await store.getState().importFiles(['/new.mov']);
+        await vi.waitFor(() =>
+          expect(store.getState().notice).toBe('no room left'),
+        );
+
+        bridge.chooseFootage.mockRejectedValueOnce(new Error('no window'));
+        await store.getState().chooseFootage();
+        expect(store.getState().notice).toBe('no window');
+      });
+    });
+
+    describe('filling the film', () => {
+      it('should put a source at the nearest cut of the main lane', () => {
+        store.getState().addToFilm('source-2', { track: 'face', frame: 60 });
+
+        const { clips } = store.getState().history.film;
+
+        expect(clips.map(({ source }) => source)).toEqual([
+          'source-1',
+          'source-2',
+          'source-1',
+        ]);
+        expect(clips[1]).toMatchObject({ in: 0, out: 600 });
+      });
+
+      it('should put a source on a layer at the playhead', () => {
+        store.getState().seek(120);
+        store.getState().addToFilm('source-3', { track: 'music-1' });
+
+        expect(store.getState().history.film.pieces).toEqual([
+          {
+            id: 'piece-1',
+            clip: 'clip-2',
+            at: 320,
+            track: 'music-1',
+            source: 'source-3',
+            in: 0,
+            length: 5400,
+          },
+        ]);
+      });
+
+      it('should show a still picture for five seconds', () => {
+        const image = { ...footage, kind: 'image', frames: undefined } as const;
+
+        store.getState().edit([{ type: 'addSource', source: image }]);
+        store.getState().addToFilm('source-4', { track: 'screen-1' });
+        store.getState().addToFilm('source-4', { track: 'face' });
+
+        const { pieces, clips } = store.getState().history.film;
+
+        expect(pieces[0]?.length).toBe(150);
+        expect(clips[0]?.out).toBe(150);
+      });
+
+      it('should ask for a clip before other layers', () => {
+        const empty = createEditingStore(
+          {
+            id: 'Empty',
+            film: applyEdit(createFilm('Empty'), {
+              type: 'addSource',
+              source: footage,
+            }),
+          },
+          bridge,
+        );
+
+        empty.getState().addToFilm('source-1', { track: 'screen-1' });
+
+        expect(empty.getState().notice).toContain('Face layer first');
+      });
+
+      it('should cut the pauses that the film shows', async () => {
+        const { importFiles, addToFilm, edit, cutPauses } = store.getState();
+
+        edit([
+          { type: 'removeClip', clip: 'clip-1' },
+          { type: 'removeClip', clip: 'clip-2' },
+        ]);
+        await importFiles(['/new.mov']);
+        await vi.waitFor(() =>
+          expect(store.getState().levels.new).toBeDefined(),
+        );
+        addToFilm('source-4', { track: 'face' });
+        cutPauses();
+
+        const { film: cut, ...history } = store.getState().history;
+
+        expect(cut.clips).toMatchObject([
+          { in: 0, out: 36 },
+          { in: 86, out: 120 },
+        ]);
+        expect(history.done.at(-1)?.label).toBe('Cut a pause');
+
+        cutPauses();
+        expect(store.getState().notice).toBe(
+          'There are no pauses left to cut.',
+        );
+      });
+
+      it('should count several pauses', () => {
+        store.setState({
+          levels: {
+            talk: new Uint8Array(3000)
+              .fill(200)
+              .fill(20, 400, 600)
+              .fill(20, 1100, 1250),
+          },
+        });
+        store.getState().cutPauses();
+
+        expect(store.getState().history.done.at(-1)?.label).toBe(
+          'Cut 2 pauses',
+        );
+      });
+    });
+
+    describe('exporting', () => {
+      it('should follow the export to its file', async () => {
+        const exporting = store.getState().exportFilm();
+
+        announce('exportProgress', { share: 0.5 });
+        expect(store.getState().exporting).toEqual({
+          status: 'running',
+          share: 0.5,
+        });
+
+        await exporting;
+        expect(store.getState().exporting).toEqual({
+          status: 'done',
+          path: '/film.mp4',
+        });
+        expect(listeners.has('exportProgress')).toBe(false);
+
+        store.getState().closeExport();
+        expect(store.getState().exporting).toBeUndefined();
+      });
+
+      it('should tell why it failed', async () => {
+        bridge.exportFilm.mockRejectedValueOnce(new Error('no room left'));
+        await store.getState().exportFilm();
+
+        expect(store.getState().exporting).toEqual({
+          status: 'failed',
+          reason: 'no room left',
+        });
+      });
+
+      it('should stay closed after the person stopped it', async () => {
+        const { promise, reject } = Promise.withResolvers<string>();
+
+        bridge.exportFilm.mockReturnValueOnce(promise);
+
+        const exporting = store.getState().exportFilm();
+
+        await store.getState().cancelExport();
+        announce('exportProgress', { share: 0.6 });
+        reject(new Error('aborted'));
+        await exporting;
+
+        expect(bridge.cancelExport).toHaveBeenCalledOnce();
+        expect(store.getState().exporting).toBeUndefined();
+      });
+    });
+  });
+
+  describe('fn:splitAtPlayhead', () => {
+    it('should split the clip that is shown', () => {
+      store.getState().seek(40);
+      splitAtPlayhead(store);
+
+      expect(store.getState().history.film.clips).toMatchObject([
+        { in: 100, out: 140 },
+        { in: 140, out: 200 },
+        { in: 300, out: 400 },
+      ]);
+    });
+
+    it('should do nothing in an empty film', () => {
+      const empty = createEditingStore(
+        { id: 'Empty', film: createFilm('Empty') },
+        bridge,
+      );
+
+      splitAtPlayhead(empty);
+
+      expect(empty.getState().history.done).toEqual([]);
+    });
+  });
+
+  describe('fn:removeSelection', () => {
+    it.each([
+      ['clip', 'clip-1', 'clips'],
+      ['track', 'screen-1', 'tracks'],
+      ['piece', 'piece-1', 'pieces'],
+      ['zoom', 'zoom-1', 'zooms'],
+    ] as const)('should remove a %s', (kind, id, list) => {
+      const { addToFilm, edit, select } = store.getState();
+
+      addToFilm('source-3', { track: 'music-1' });
+      edit([
+        {
+          type: 'addZoom',
+          zoom: { clip: 'clip-2', at: 300, length: 9, scale: 2, x: 0, y: 0 },
+        },
+      ]);
+      select({ kind, id });
+      removeSelection(store);
+
+      const items: Array<{ id: string }> = store.getState().history.film[list];
+
+      expect(items.map((item) => item.id)).not.toContain(id);
+      expect(store.getState().selection).toBeUndefined();
+    });
+
+    it('should turn a transition into a straight cut', () => {
+      const { edit, select } = store.getState();
+
+      edit([
+        { type: 'setJoin', clip: 'clip-2', join: { kind: 'blur', frames: 9 } },
+      ]);
+      select({ kind: 'join', id: 'clip-2' });
+      removeSelection(store);
+
+      expect(store.getState().history.film.clips[1]?.join).toBeUndefined();
+    });
+
+    it('should do nothing without a selection', () => {
+      removeSelection(store);
+
+      expect(store.getState().history.film).toBe(film);
+    });
+  });
+
+  describe('fn:stepToCut', () => {
+    it('should go from cut to cut and stay at the ends', () => {
+      const visit = (direction: -1 | 1): number => {
+        stepToCut(store, direction);
+
+        return store.getState().frame;
+      };
+
+      expect([visit(1), visit(1), visit(1)]).toEqual([100, 200, 200]);
+      expect([visit(-1), visit(-1), visit(-1)]).toEqual([100, 0, 0]);
+    });
+  });
+});

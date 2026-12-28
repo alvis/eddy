@@ -1,0 +1,46 @@
+name: Quality
+
+on:
+  push:
+    branches: [main]
+  # the default types leave out ready_for_review, so a draft would be marked ready without a run
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# the job only reads the repository
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: Quality
+    runs-on: ubuntu-latest
+    # everything takes about two minutes, so more than this means something hangs
+    timeout-minutes: 20
+    steps:
+      - name: Code Checkout
+        uses: actions/checkout@v7
+        with:
+          # tests run code of the repository, which must not be able to read the token
+          persist-credentials: false
+      # the export runs ffmpeg, and the whole app needs a screen
+      - name: Media Tools and Screen
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --quiet ffmpeg xvfb
+          Xvfb :99 -screen 0 1600x1000x24 > /dev/null 2>&1 &
+          echo 'DISPLAY=:99' >> "$GITHUB_ENV"
+      - name: Quality
+        uses: alvis/presetter/.github/actions/quality@v10.0.0
+        with:
+          checkout: 'false'
+          # coverage counts every kind of test together, so a part of them would always fail it
+          changed-only: 'false'
+          unit-test-script: test:coverage
+          coverage-test-by: ''
+          end-to-end-test-script: test:e2e

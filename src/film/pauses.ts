@@ -1,0 +1,115 @@
+import { toFrames } from './time';
+
+import type { SourceRange } from './edits/types';
+import type { FrameRate, Source } from './types';
+
+/** quiet part of a sound, in seconds */
+export interface Silence {
+  start: number;
+  end: number;
+}
+
+/** how pauses are cut */
+export interface PauseOptions {
+  /** seconds left before speech begins */
+  lead?: number;
+  /** seconds left after speech ends, longer as words fade out */
+  tail?: number;
+  /** pauses shorter than this stay, as they belong to the way of speaking */
+  shortest?: number;
+}
+
+/** breath left before a word */
+const DEFAULT_LEAD = 0.12;
+
+/** last sound of a word */
+const DEFAULT_TAIL = 0.2;
+
+/** below this a pause sounds like a comma */
+const DEFAULT_SHORTEST = 0.7;
+
+/** levels in one second of a sound, enough to find the edge of a word */
+export const LEVELS_PER_SECOND = 100;
+
+/** share of a recording that is surely quiet, and share that is surely not loud */
+const FLOOR_SHARE = 0.1;
+const SPEECH_SHARE = 0.95;
+
+/** how far above the room the voice begins, between the two levels */
+const THRESHOLD_SHARE = 0.4;
+
+/** sounds shorter than this are clicks or breaths, in seconds */
+const SHORTEST_SOUND = 0.08;
+
+/**
+ * finds the quiet parts of a recording, however loud its room is
+ * @param levels loudness of the recording on an even scale, such as decibels
+ * @returns parts without speech
+ */
+export function findSilences(levels: ArrayLike<number>): Silence[] {
+  const all = Array.from(levels);
+  const sorted = all.toSorted((a, b) => a - b);
+  const floor = sorted[Math.floor(all.length * FLOOR_SHARE)] ?? 0;
+  const speech = sorted[Math.floor(all.length * SPEECH_SHARE)] ?? 0;
+  const threshold = floor + (speech - floor) * THRESHOLD_SHARE;
+  const sounds: Silence[] = [];
+
+  for (const [index, level] of all.entries()) {
+    const last = sounds.at(-1);
+
+    if (level <= threshold) {
+      continue;
+    }
+
+    if (last?.end === index) {
+      last.end = index + 1;
+    } else {
+      sounds.push({ start: index, end: index + 1 });
+    }
+  }
+
+  const words = sounds.filter(
+    ({ start, end }) => end - start >= SHORTEST_SOUND * LEVELS_PER_SECOND,
+  );
+  const edges = [0, ...words.flatMap(({ start, end }) => [start, end])];
+
+  return edges
+    .map((start, index) => ({ start, end: edges[index + 1] ?? all.length }))
+    .filter(({ start, end }, index) => index % 2 === 0 && end > start)
+    .map(({ start, end }) => ({
+      start: start / LEVELS_PER_SECOND,
+      end: end / LEVELS_PER_SECOND,
+    }));
+}
+
+/**
+ * turns the quiet parts of a recording into ranges to cut
+ * @param source recording
+ * @param silences its quiet parts
+ * @param context how to cut
+ * @param context.rate frame rate of the film
+ * @param context.options lengths that stay around speech
+ * @returns ranges of source frames without speech
+ */
+export function findPauses(
+  source: Pick<Source, 'frames'>,
+  silences: Silence[],
+  context: { rate: FrameRate; options?: PauseOptions },
+): SourceRange[] {
+  const { rate, options = {} } = context;
+  const {
+    lead = DEFAULT_LEAD,
+    tail = DEFAULT_TAIL,
+    shortest = DEFAULT_SHORTEST,
+  } = options;
+  const { frames = 0 } = source;
+
+  return silences
+    .filter(({ start, end }) => end - start >= shortest)
+    .map(({ start, end }) => ({
+      // nothing is said before the first word or after the last one
+      in: start === 0 ? 0 : toFrames(start + tail, rate),
+      out: toFrames(end, rate) >= frames ? frames : toFrames(end - lead, rate),
+    }))
+    .filter((range) => range.out > range.in);
+}

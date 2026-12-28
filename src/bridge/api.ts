@@ -1,0 +1,58 @@
+import type { Film, FrameRate, Source } from '#film';
+
+/** source before a film gives it an id */
+export type Footage = Omit<Source, 'id'>;
+
+/** film as the start screen lists it */
+export interface FilmSummary {
+  /** name of its folder */
+  id: string;
+  name: string;
+  /** length in seconds */
+  seconds: number;
+  /** time of the last change in milliseconds */
+  changedAt: number;
+  /** fingerprint of the first clip, whose picture stands for the film */
+  cover?: string;
+}
+
+/** film with the folder it is saved in */
+export interface OpenedFilm {
+  id: string;
+  film: Film;
+}
+
+/** news from the desktop side while something takes time */
+export interface StudioEvents {
+  previewProgress: { key: string; share: number };
+  exportProgress: { share: number };
+}
+
+/** everything the window asks the desktop side to do */
+export interface StudioApi {
+  listFilms: () => Promise<FilmSummary[]>;
+  createFilm: (name: string) => Promise<OpenedFilm>;
+  openFilm: (id: string) => Promise<OpenedFilm>;
+  saveFilm: (id: string, film: Film) => Promise<void>;
+  /** lets the person pick files, none when they change their mind */
+  chooseFootage: () => Promise<string[]>;
+  readFootage: (path: string, rate: FrameRate) => Promise<Footage>;
+  /** makes the files the viewer plays, at once when they exist */
+  preparePreview: (footage: Footage, rate: FrameRate) => Promise<void>;
+  /** exports to the folder of the film and returns the finished file */
+  exportFilm: (id: string, film: Film) => Promise<string>;
+  cancelExport: () => Promise<void>;
+  /** shows a file in its folder */
+  showFile: (path: string) => Promise<void>;
+}
+
+/** api as the window sees it */
+export interface StudioBridge extends StudioApi {
+  /** tells where a dropped file lies on the disk */
+  getDroppedPath: (file: File) => string;
+  /** listens to news and returns the way to stop */
+  subscribe: <Name extends keyof StudioEvents>(
+    name: Name,
+    listener: (event: StudioEvents[Name]) => void,
+  ) => () => void;
+}
