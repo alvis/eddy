@@ -15,6 +15,10 @@ const HEIGHT = 180;
 const COLUMN = 32;
 const SAMPLE_RATE = 48_000;
 
+/** marks pictures as hybrid log gamma, the way a phone does */
+const HLG =
+  'setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc';
+
 const footage = inject('footage');
 const output = await mkdtemp(join(tmpdir(), 'eddy-test-'));
 
@@ -373,17 +377,11 @@ describe('fn:exportFilm', () => {
       '-f',
       'lavfi',
       '-i',
-      `color=gray:s=${WIDTH}x${HEIGHT}:r=30:d=1`,
+      `color=gray:s=${WIDTH}x${HEIGHT}:r=30:d=1,${HLG}`,
       '-c:v',
       'libx265',
       '-pix_fmt',
       'yuv420p10le',
-      '-color_trc',
-      'arib-std-b67',
-      '-color_primaries',
-      'bt2020',
-      '-colorspace',
-      'bt2020nc',
       path,
     ]);
 
