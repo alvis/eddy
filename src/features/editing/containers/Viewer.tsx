@@ -1,14 +1,12 @@
+import { FilmPicture } from '#playback';
+import { useSession, useSessionStore, useFilm, stepToCut } from '#session';
+
 import { Transport } from '../components/Transport';
-import { useEditing, useEditingStore, useFilm } from '../hooks/useEditing';
-import { useFilmPlayer } from '../hooks/useFilmPlayer';
-import { stepToCut } from '../stores/commands';
 
 import type { ComponentPropsWithoutRef, FC } from 'react';
 
 /** picture of the film with its controls */
 export type ViewerProps = Omit<ComponentPropsWithoutRef<'section'>, 'children'>;
-
-const PERCENT = 100;
 
 /**
  * shows and plays the film
@@ -16,35 +14,21 @@ const PERCENT = 100;
  * @returns rendered element
  */
 export const Viewer: FC<ViewerProps> = (props) => {
-  const hostRef = useFilmPlayer();
-  const store = useEditingStore();
+  const store = useSessionStore();
   const { film, layout } = useFilm();
-  const frame = useEditing((state) => state.frame);
-  const isPlaying = useEditing((state) => state.isPlaying);
-  const isWaiting = useEditing(({ previews }) =>
+  const frame = useSession((state) => state.frame);
+  const isPlaying = useSession((state) => state.isPlaying);
+  const isWaiting = useSession(({ previews }) =>
     layout.clips.some(({ source }) => previews[source.key] !== 1),
   );
-  const { width, height } = film.size;
 
   return (
     <section
       aria-label="Viewer"
       className="flex min-h-0 flex-1 flex-col bg-ground"
       {...props}>
-      <div
-        className="
-          @container-size flex min-h-0 flex-1 items-center justify-center px-4
-          pt-3
-        ">
-        <div
-          aria-label="Picture"
-          className="@container relative overflow-hidden rounded-[4px] bg-black"
-          style={{
-            aspectRatio: `${width} / ${height}`,
-            width: `min(100cqw, ${(width / height) * PERCENT}cqh)`,
-          }}
-          role="group">
-          <div ref={hostRef} className="absolute inset-0" />
+      <div className="min-h-0 flex-1 px-4 pt-3">
+        <FilmPicture>
           {(layout.frames === 0 || isWaiting) && (
             <p
               className="
@@ -55,7 +39,7 @@ export const Viewer: FC<ViewerProps> = (props) => {
                 : 'Add footage from the library to begin'}
             </p>
           )}
-        </div>
+        </FilmPicture>
       </div>
       <Transport
         frame={frame}

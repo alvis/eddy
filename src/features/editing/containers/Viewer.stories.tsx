@@ -3,7 +3,7 @@ import { expect, fireEvent, fn, waitFor } from 'storybook/test';
 import { getPreviewUrl, PREVIEW_FILES } from '#bridge';
 import { createFilm, startHistory } from '#film';
 
-import { screen, song, talk, withFilm } from '../.stories.fixtures';
+import { screen, song, talk, withFilm } from '#stories';
 
 import { Viewer } from './Viewer';
 

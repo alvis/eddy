@@ -2,8 +2,8 @@ import { useRef } from 'react';
 
 import { expect, waitFor } from 'storybook/test';
 
-import { withFilm } from '../.stories.fixtures';
-import { useEditingStore } from '../hooks/useEditing';
+import { useSessionStore } from '#session';
+import { withFilm } from '#stories';
 
 import { Playhead } from './Playhead';
 
@@ -20,7 +20,7 @@ const ScrollingPlayhead: FC<{ pixelsPerFrame: number }> = ({
   pixelsPerFrame,
 }) => {
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const store = useEditingStore();
+  const store = useSessionStore();
 
   return (
     <>

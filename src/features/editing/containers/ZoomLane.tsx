@@ -1,7 +1,7 @@
+import { useSession, useSessionStore, useFilm, getLayout } from '#session';
+
 import { Block } from '../components/Block';
 import { useDrag } from '../hooks/useDrag';
-import { useEditing, useEditingStore, useFilm } from '../hooks/useEditing';
-import { getLayout } from '../stores/layouts';
 import { dragZoom, dragZoomEdge } from '../timeline/gestures';
 import { LANE_COLORS } from '../timeline/lanes';
 
@@ -28,8 +28,8 @@ export const ZoomLane: FC<LaneProps> = ({
   ...divProps
 }) => {
   const { layout } = useFilm();
-  const store = useEditingStore();
-  const selection = useEditing((state) => state.selection);
+  const store = useSessionStore();
+  const selection = useSession((state) => state.selection);
   const drag = useDrag();
   const { select, tryEdits, finishDraft } = store.getState();
 

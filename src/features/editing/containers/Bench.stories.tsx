@@ -1,12 +1,12 @@
 import { expect } from 'storybook/test';
 
-import { withFilm } from '../.stories.fixtures';
+import { withFilm } from '#stories';
 
 import { Bench } from './Bench';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import type { Selection } from '../stores/state';
+import type { Selection } from '#session';
 
 const meta = {
   title: 'Features/Editing/Bench',

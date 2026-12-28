@@ -2,9 +2,9 @@ import { Button } from '#components/primitives/Button';
 import { Slider } from '#components/primitives/Slider';
 import { isFixedTrack, isSoundTrack } from '#film';
 
+import { useSessionStore, useFilm, removeSelection } from '#session';
+
 import { useDraftEdit } from '../hooks/useDraftEdit';
-import { useEditingStore, useFilm } from '../hooks/useEditing';
-import { removeSelection } from '../stores/commands';
 
 import type { FC } from 'react';
 
@@ -21,7 +21,7 @@ const GAIN_LIMITS = { min: -40, max: 12 };
  */
 export const TrackBench: FC<BenchPartProps> = ({ id, ...divProps }) => {
   const { film } = useFilm();
-  const store = useEditingStore();
+  const store = useSessionStore();
   const { tryEdit, keep } = useDraftEdit();
   const track = film.tracks.find((candidate) => candidate.id === id)!;
   const { name, gain = 0 } = track;

@@ -1,4 +1,4 @@
-import { useEditingStore } from './useEditing';
+import { useSessionStore } from '#session';
 
 import type { Edit } from '#film';
 
@@ -10,7 +10,7 @@ export function useDraftEdit(): {
   tryEdit: (edit: Edit) => void;
   keep: () => void;
 } {
-  const { tryEdits, finishDraft } = useEditingStore().getState();
+  const { tryEdits, finishDraft } = useSessionStore().getState();
 
   return {
     tryEdit: (edit) => {

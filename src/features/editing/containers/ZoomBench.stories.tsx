@@ -1,6 +1,6 @@
 import { expect, fireEvent } from 'storybook/test';
 
-import { withFilm } from '../.stories.fixtures';
+import { withFilm } from '#stories';
 
 import { ZoomBench } from './ZoomBench';
 

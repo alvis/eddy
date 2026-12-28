@@ -201,6 +201,92 @@ describe('fn:applyEdit', () => {
     expect(result.pieces[0]).toMatchObject({ clip: 'clip-1', at: 195 });
   });
 
+  it('should cut ranges out of one clip only', () => {
+    const twice = applyEdit(film, {
+      type: 'addClips',
+      clips: [{ source: 'source-1', in: 100, out: 200 }],
+    });
+    const result = applyEdit(twice, {
+      type: 'cutRanges',
+      source: 'source-1',
+      clip: 'clip-3',
+      ranges: [{ in: 100, out: 150 }],
+    });
+
+    expect(getRanges(result)).toEqual([
+      ['clip-1', 100, 200],
+      ['clip-2', 300, 400],
+      ['clip-3', 150, 200],
+    ]);
+  });
+
+  it.each([
+    {
+      place: 'at the end of a clip',
+      clip: 'clip-1',
+      range: { in: 150, out: 230 },
+      expected: '100-230 300-400',
+    },
+    {
+      place: 'at the start of a clip',
+      clip: 'clip-2',
+      range: { in: 260, out: 310 },
+      expected: '100-200 260-400',
+    },
+    {
+      place: 'after a clip',
+      clip: 'clip-1',
+      range: { in: 220, out: 240 },
+      expected: '100-200 220-240 300-400',
+    },
+    {
+      place: 'before a clip',
+      clip: 'clip-1',
+      range: { in: 20, out: 40 },
+      expected: '20-40 100-200 300-400',
+    },
+    {
+      place: 'that closes a gap',
+      clip: 'clip-2',
+      range: { in: 200, out: 300 },
+      expected: '100-400',
+    },
+    {
+      place: 'that is shown already',
+      clip: 'clip-1',
+      range: { in: 120, out: 140 },
+      expected: '100-200 300-400',
+    },
+    {
+      place: 'beside a clip that is gone',
+      clip: 'clip-9',
+      range: { in: 0, out: 9 },
+      expected: '100-200 300-400',
+    },
+  ])('should bring a part back $place', ({ clip, range, expected }) => {
+    const { clips } = applyEdit(film, { type: 'restoreRange', clip, range });
+
+    expect(clips.map((item) => `${item.in}-${item.out}`).join(' ')).toBe(
+      expected,
+    );
+  });
+
+  it('should keep what lies on a clip that becomes part of another', () => {
+    const result = applyEdits(layered, [
+      { type: 'addPiece', piece: { ...screen, clip: 'clip-2', at: 340 } },
+      {
+        type: 'restoreRange',
+        clip: 'clip-1',
+        range: { in: 200, out: 300 },
+      },
+    ]);
+
+    expect(result.pieces.map(({ clip, at }) => [clip, at])).toEqual([
+      ...layered.pieces.map(({ at }) => ['clip-1', at]),
+      ['clip-1', 340],
+    ]);
+  });
+
   it('should leave clips of other sources alone', () => {
     const result = applyEdit(film, {
       type: 'cutRanges',
@@ -208,7 +294,7 @@ describe('fn:applyEdit', () => {
       ranges: [{ in: 0, out: 600 }],
     });
 
-    expect(getRanges(result)).toEqual(getRanges(film));
+    expect(result).toBe(film);
   });
 
   it('should change and remove one piece and one zoom', () => {

@@ -1,7 +1,7 @@
 import { toFrames } from './time';
 
-import type { SourceRange } from './edits/types';
-import type { FrameRate, Source } from './types';
+import type { EditOf, SourceRange } from './edits/types';
+import type { Film, FrameRate, Source } from './types';
 
 /** quiet part of a sound, in seconds */
 export interface Silence {
@@ -42,16 +42,26 @@ const THRESHOLD_SHARE = 0.4;
 const SHORTEST_SOUND = 0.08;
 
 /**
+ * finds the level that tells speech from the sound of the room
+ * @param levels loudness of the recording on an even scale, such as decibels
+ * @returns level that only speech is above
+ */
+export function findThreshold(levels: ArrayLike<number>): number {
+  const sorted = Array.from(levels).toSorted((a, b) => a - b);
+  const floor = sorted[Math.floor(sorted.length * FLOOR_SHARE)] ?? 0;
+  const speech = sorted[Math.floor(sorted.length * SPEECH_SHARE)] ?? 0;
+
+  return floor + (speech - floor) * THRESHOLD_SHARE;
+}
+
+/**
  * finds the quiet parts of a recording, however loud its room is
  * @param levels loudness of the recording on an even scale, such as decibels
  * @returns parts without speech
  */
 export function findSilences(levels: ArrayLike<number>): Silence[] {
   const all = Array.from(levels);
-  const sorted = all.toSorted((a, b) => a - b);
-  const floor = sorted[Math.floor(all.length * FLOOR_SHARE)] ?? 0;
-  const speech = sorted[Math.floor(all.length * SPEECH_SHARE)] ?? 0;
-  const threshold = floor + (speech - floor) * THRESHOLD_SHARE;
+  const threshold = findThreshold(levels);
   const sounds: Silence[] = [];
 
   for (const [index, level] of all.entries()) {
@@ -112,4 +122,33 @@ export function findPauses(
       out: toFrames(end, rate) >= frames ? frames : toFrames(end - lead, rate),
     }))
     .filter((range) => range.out > range.in);
+}
+
+/**
+ * takes out the pauses that the main lane still shows
+ * @param film film to tighten
+ * @param levels loudness of its sources, by fingerprint
+ * @param options lengths that stay around speech
+ * @returns one edit for each recording that has pauses
+ */
+export function cutPauses(
+  film: Film,
+  levels: Record<string, ArrayLike<number>>,
+  options?: PauseOptions,
+): Array<EditOf<'cutRanges'>> {
+  return film.sources
+    .map((source) => {
+      const clips = film.clips.filter((clip) => clip.source === source.id);
+      const silences = findSilences(levels[source.key] ?? []);
+      const context = { rate: film.rate, options };
+
+      return {
+        type: 'cutRanges' as const,
+        source: source.id,
+        ranges: findPauses(source, silences, context).filter((range) =>
+          clips.some((clip) => range.in < clip.out && range.out > clip.in),
+        ),
+      };
+    })
+    .filter(({ ranges }) => ranges.length > 0);
 }

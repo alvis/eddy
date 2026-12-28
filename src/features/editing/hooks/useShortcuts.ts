@@ -1,16 +1,15 @@
-import { useEffect } from 'react';
+import { useKeys } from '#components/hooks/useKeys';
 
 import {
   splitAtPlayhead,
   removeSelection,
   stepToCut,
-} from '../stores/commands';
-import { getLayout } from '../stores/layouts';
-import { selectFilm } from '../stores/state';
+  getLayout,
+  selectFilm,
+  useSessionStore,
+} from '#session';
 
-import { useEditingStore } from './useEditing';
-
-import type { EditingStore } from '../stores/state';
+import type { SessionStore } from '#session';
 
 /** frames that an arrow key moves together with Shift */
 const LARGE_STEP = 10;
@@ -18,54 +17,11 @@ const LARGE_STEP = 10;
 /** factor of one step closer or further away */
 const SCALE_STEP = 1.4;
 
-/** fields where a key writes something */
-const WRITING = 'input:not([type="range"]), textarea, [contenteditable]';
-
 /** lets the person edit with the keyboard */
 export function useShortcuts(): void {
-  const store = useEditingStore();
+  const store = useSessionStore();
 
-  useEffect(() => {
-    // a clicked button keeps the focus, yet Space is meant to play the film then
-    let clicked: Element | null = null;
-
-    const point = (event: PointerEvent): void => {
-      clicked = (event.target as Element).closest('button');
-    };
-
-    const press = (event: KeyboardEvent): void => {
-      if (event.key === 'Tab') {
-        clicked = null;
-      }
-
-      const target = event.target as Element;
-      const button = target.closest('button');
-      const isOnButton = button && button !== clicked && event.key === ' ';
-      const isOnSlider =
-        target.matches('input') && event.key.startsWith('Arrow');
-
-      if (target.closest(WRITING) || isOnButton || isOnSlider) {
-        return;
-      }
-
-      const command = findCommand(store, event);
-
-      if (!command) {
-        return;
-      }
-
-      event.preventDefault();
-      command();
-    };
-
-    document.addEventListener('pointerdown', point);
-    document.addEventListener('keydown', press);
-
-    return () => {
-      document.removeEventListener('pointerdown', point);
-      document.removeEventListener('keydown', press);
-    };
-  }, [store]);
+  useKeys((event) => findCommand(store, event));
 }
 
 /**
@@ -75,20 +31,17 @@ export function useShortcuts(): void {
  * @returns command, or nothing when the key has none
  */
 function findCommand(
-  store: EditingStore,
+  store: SessionStore,
   event: KeyboardEvent,
 ): (() => void) | undefined {
   const { key, shiftKey, metaKey, ctrlKey } = event;
-  const { undo, redo } = store.getState();
 
-  if (metaKey || ctrlKey) {
-    return key.toLowerCase() === 'z' ? (shiftKey ? redo : undo) : undefined;
-  }
-
-  return {
-    ...createMoveCommands(store, shiftKey ? LARGE_STEP : 1),
-    ...createEditCommands(store),
-  }[key];
+  return metaKey || ctrlKey
+    ? undefined
+    : {
+        ...createMoveCommands(store, shiftKey ? LARGE_STEP : 1),
+        ...createEditCommands(store),
+      }[key];
 }
 
 /**
@@ -98,7 +51,7 @@ function findCommand(
  * @returns commands by key
  */
 function createMoveCommands(
-  store: EditingStore,
+  store: SessionStore,
   step: number,
 ): Record<string, () => void> {
   const state = store.getState();
@@ -134,7 +87,7 @@ function createMoveCommands(
  * @param store store of the open film
  * @returns commands by key
  */
-function createEditCommands(store: EditingStore): Record<string, () => void> {
+function createEditCommands(store: SessionStore): Record<string, () => void> {
   const { scale, select, setScale } = store.getState();
 
   const remove = (): void => {

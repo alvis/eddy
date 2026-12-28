@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
-import { useEditing } from '../hooks/useEditing';
+import { useSession } from '#session';
+
 import { HEADER_WIDTH } from '../timeline/lanes';
 
 import type { ComponentPropsWithoutRef, FC, RefObject } from 'react';
@@ -31,8 +32,8 @@ export const Playhead: FC<PlayheadProps> = ({
   scrollerRef,
   ...divProps
 }) => {
-  const frame = useEditing((state) => state.frame);
-  const isPlaying = useEditing((state) => state.isPlaying);
+  const frame = useSession((state) => state.frame);
+  const isPlaying = useSession((state) => state.isPlaying);
   const left = frame * pixelsPerFrame;
   const scaleRef = useRef(pixelsPerFrame);
 

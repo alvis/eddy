@@ -1,5 +1,6 @@
+import { useSession, useSessionStore } from '#session';
+
 import { TrackHeader } from '../components/TrackHeader';
-import { useEditing, useEditingStore } from '../hooks/useEditing';
 import { LANE_HEIGHTS } from '../timeline/lanes';
 
 import { FaceLane } from './FaceLane';
@@ -34,10 +35,10 @@ export const TrackRow: FC<LaneProps> = ({
   ...divProps
 }) => {
   const { id, kind } = track;
-  const isSelected = useEditing(
+  const isSelected = useSession(
     ({ selection }) => selection?.kind === 'track' && selection.id === id,
   );
-  const { edit, select } = useEditingStore().getState();
+  const { edit, select } = useSessionStore().getState();
   const Lane = LANES[kind] ?? PieceLane;
 
   return (

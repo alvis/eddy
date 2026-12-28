@@ -13,6 +13,7 @@
   "imports": {
     "#components/*": "./src/components/*/index.ts",
     "#features/*": "./src/features/*/index.ts",
+    "#stories": "./src/session/.stories.fixtures.tsx",
     "#*": "./src/*/index.ts"
   },
   "main": "out/main/main.js",
@@ -31,6 +32,10 @@
     "typecheck": "run typecheck --"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource-variable/literata": "^6.0.0",
+    "onnxruntime-node": "^1.31.1",
+    "openai": "^7.82.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "smol-toml": "^1.9.1",

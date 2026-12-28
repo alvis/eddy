@@ -1,6 +1,7 @@
 import { expect } from 'storybook/test';
 
-import { film, withFilm } from '../.stories.fixtures';
+import { film, withFilm } from '#stories';
+
 import { drag } from '../dragging.stories.helpers';
 
 import { ZoomLane } from './ZoomLane';

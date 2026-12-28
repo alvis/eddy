@@ -5,6 +5,9 @@ import { join } from 'node:path';
 import { parse } from 'smol-toml';
 import { z } from 'zod';
 
+/** dollars that may be spent in one month unless told otherwise */
+const DEFAULT_LIMIT = 20;
+
 /** loudness video sites bring every film to */
 const DEFAULT_LOUDNESS = -14;
 
@@ -19,6 +22,24 @@ const configSchema = z.object({
     .object({
       ffmpeg: z.string().default('ffmpeg'),
       ffprobe: z.string().default('ffprobe'),
+    })
+    .prefault({}),
+  models: z
+    .object({
+      /** watches and hears recordings, a model of OpenAI */
+      footage: z.string().default('gpt-6.3-astra'),
+      /** plans, writes and edits as Eddy, a model of Claude */
+      eddy: z.string().default('claude-opus-5-6'),
+      /** how long Eddy thinks before it answers */
+      effort: z
+        .enum(['low', 'medium', 'high', 'xhigh', 'max'])
+        .default('medium'),
+    })
+    .prefault({}),
+  spending: z
+    .object({
+      /** dollars that all services together may cost in one month */
+      monthly: z.number().nonnegative().default(DEFAULT_LIMIT),
     })
     .prefault({}),
   export: z

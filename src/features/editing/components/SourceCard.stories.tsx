@@ -1,6 +1,6 @@
 import { expect, fn } from 'storybook/test';
 
-import { picture, song, talk } from '../.stories.fixtures';
+import { picture, song, talk } from '#stories';
 
 import { SOURCE_DRAG_TYPE, SourceCard } from './SourceCard';
 

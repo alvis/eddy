@@ -1,4 +1,13 @@
-import type { Clip, Join, Piece, Source, Track, Zoom } from '../types';
+import type {
+  Clip,
+  Join,
+  Line,
+  Piece,
+  Source,
+  Take,
+  Track,
+  Zoom,
+} from '../types';
 
 /** range of source frames, `out` is the first frame after it */
 export interface SourceRange {
@@ -18,6 +27,12 @@ export type NewZoom = Omit<Zoom, 'id'>;
 /** layer before it has an id */
 export type NewTrack = Omit<Track, 'id'>;
 
+/** line before it has an id */
+export type NewLine = Omit<Line, 'id'>;
+
+/** take before it has an id */
+export type NewTake = Omit<Take, 'id'>;
+
 /** every change that can be made to a film, by hand or by the assistant */
 export type Edit =
   | { type: 'rename'; name: string }
@@ -27,7 +42,14 @@ export type Edit =
   | { type: 'splitClip'; clip: string; at: number }
   | { type: 'moveClip'; clip: string; index: number }
   | { type: 'removeClip'; clip: string }
-  | { type: 'cutRanges'; source: string; ranges: SourceRange[] }
+  | {
+      type: 'cutRanges';
+      source: string;
+      ranges: SourceRange[];
+      /** the only clip to cut, all clips of the source without it */
+      clip?: string;
+    }
+  | { type: 'restoreRange'; clip: string; range: SourceRange }
   | { type: 'setJoin'; clip: string; join?: Join }
   | { type: 'addPiece'; piece: NewPiece }
   | { type: 'changePiece'; piece: string; change: Partial<NewPiece> }
@@ -41,7 +63,15 @@ export type Edit =
       track: string;
       change: Partial<Omit<NewTrack, 'kind'>>;
     }
-  | { type: 'removeTrack'; track: string };
+  | { type: 'removeTrack'; track: string }
+  | { type: 'setLanguage'; language?: string }
+  | { type: 'addLines'; lines: NewLine[]; index?: number }
+  | { type: 'changeLine'; line: string; change: Partial<NewLine> }
+  | { type: 'moveLine'; line: string; index: number }
+  | { type: 'removeLine'; line: string }
+  | { type: 'addTake'; take: NewTake }
+  | { type: 'removeTake'; take: string }
+  | { type: 'chooseTake'; take: string };
 
 /** edit of one type */
 export type EditOf<T extends Edit['type']> = Extract<Edit, { type: T }>;

@@ -1,13 +1,15 @@
 import { toSeconds } from '#film';
 
+import { useSession, useSessionStore, useFilm } from '#session';
+
 import { Ruler } from '../components/Ruler';
 import { SOURCE_DRAG_TYPE } from '../components/SourceCard';
 import { useDrag } from '../hooks/useDrag';
-import { useEditing, useEditingStore, useFilm } from '../hooks/useEditing';
 import { useVisibleSpan } from '../hooks/useVisibleSpan';
 import { findTrackAt, HEADER_WIDTH } from '../timeline/lanes';
 
 import { Playhead } from './Playhead';
+import { SuggestionFlags } from './SuggestionFlags';
 import { TrackRow } from './TrackRow';
 
 import type {
@@ -32,8 +34,8 @@ const ROOM_AFTER_END = 320;
  */
 export const Timeline: FC<TimelineProps> = (props) => {
   const { film, layout } = useFilm();
-  const store = useEditingStore();
-  const scale = useEditing((state) => state.scale);
+  const store = useSessionStore();
+  const scale = useSession((state) => state.scale);
   const { scrollerRef, visible } = useVisibleSpan();
   const drag = useDrag();
   const { seek, addToFilm } = store.getState();
@@ -110,6 +112,7 @@ export const Timeline: FC<TimelineProps> = (props) => {
             rate={film.rate}
             visible={visible}
           />
+          <SuggestionFlags pixelsPerFrame={pixelsPerFrame} />
         </div>
         {film.tracks.map((track) => (
           <TrackRow

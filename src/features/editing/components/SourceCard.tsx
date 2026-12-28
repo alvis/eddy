@@ -3,7 +3,7 @@ import { Button } from '#components/primitives/Button';
 import { Icon } from '#components/primitives/Icon';
 import { formatTime } from '#film';
 
-import type { ComponentPropsWithoutRef, FC } from 'react';
+import type { ComponentPropsWithoutRef, FC, ReactNode } from 'react';
 
 import type { FrameRate, Source } from '#film';
 
@@ -12,6 +12,8 @@ export type SourceCardProps = Omit<
   ComponentPropsWithoutRef<'li'>,
   'children'
 > & {
+  /** what else can be done with it */
+  children?: ReactNode;
   source: Source;
   rate: FrameRate;
   /** share of its preview that is made */
@@ -37,6 +39,7 @@ export const SOURCE_DRAG_TYPE = 'application/x-eddy-source';
  * @param props.isUsed whether the film contains it
  * @param props.places layers it can go to
  * @param props.onAdd adds it to a layer
+ * @param props.children what else can be done with it
  * @returns rendered element
  */
 export const SourceCard: FC<SourceCardProps> = ({
@@ -46,6 +49,7 @@ export const SourceCard: FC<SourceCardProps> = ({
   isUsed,
   places,
   onAdd,
+  children,
   ...liProps
 }) => {
   const { key, name, kind, frames } = source;
@@ -108,6 +112,7 @@ export const SourceCard: FC<SourceCardProps> = ({
             </Button>
           ))}
         </div>
+        {children}
       </div>
     </li>
   );

@@ -1,4 +1,6 @@
+import type { Preferences, Talk, Thought, ThoughtRequest } from '#assistant';
 import type { Film, FrameRate, Source } from '#film';
+import type { Transcript } from '#speech';
 
 /** source before a film gives it an id */
 export type Footage = Omit<Source, 'id'>;
@@ -22,8 +24,43 @@ export interface OpenedFilm {
   film: Film;
 }
 
+/** company whose models Eddy uses, paid with a key of the person */
+export type Service = 'claude' | 'openai';
+
+/** whether a service can be used */
+export interface Account {
+  service: Service;
+  isConnected: boolean;
+}
+
+/** what the services cost in this month, in dollars */
+export interface Spending {
+  dollars: number;
+  /** most that may be spent */
+  limit: number;
+}
+
+/** what a recording is called and what it holds */
+export interface NewRecording {
+  /** name of the file, without its end */
+  name: string;
+  kind: 'audio' | 'video';
+}
+
+/** screen or window that can be recorded */
+export interface ScreenChoice {
+  id: string;
+  name: string;
+}
+
 /** news from the desktop side while something takes time */
 export interface StudioEvents {
+  transcribeProgress: { key: string; share: number };
+  /** download of the model that finds the time of each word */
+  wordModelProgress: { share: number };
+  /** next words of the answer that Claude writes */
+  thoughtText: { text: string };
+  spending: Spending;
   previewProgress: { key: string; share: number };
   exportProgress: { share: number };
 }
@@ -42,8 +79,49 @@ export interface StudioApi {
   /** exports to the folder of the film and returns the finished file */
   exportFilm: (id: string, film: Film) => Promise<string>;
   cancelExport: () => Promise<void>;
+  /** asks the person to allow a device, where the system wants that */
+  allowDevice: (device: 'camera' | 'microphone') => Promise<boolean>;
+  /** lists screens and windows, without those of this app */
+  listScreens: () => Promise<ScreenChoice[]>;
+  /** decides what the next recording of a screen shows */
+  chooseScreen: (id: string) => Promise<void>;
+  /** opens a file in the folder of the film and returns its id */
+  startRecording: (film: string, recording: NewRecording) => Promise<string>;
+  /** adds the next part, which is on the disk when the promise is kept */
+  writeRecording: (id: string, part: Uint8Array) => Promise<void>;
+  /** turns the parts into a file every editor reads and returns its path */
+  finishRecording: (id: string) => Promise<string>;
+  /** finishes what was cut off by a crash and returns the files */
+  rescueRecordings: (film: string) => Promise<string[]>;
   /** shows a file in its folder */
   showFile: (path: string) => Promise<void>;
+  listAccounts: () => Promise<Account[]>;
+  /** checks a key with its service and keeps it on this computer */
+  connectAccount: (service: Service, key: string) => Promise<void>;
+  disconnectAccount: (service: Service) => Promise<void>;
+  readSpending: () => Promise<Spending>;
+  /** finds what was written down for a source before */
+  openTranscript: (key: string) => Promise<Transcript | undefined>;
+  /** writes down what is said and seen, goes on where it was stopped */
+  transcribe: (
+    footage: Footage,
+    options: { rate: FrameRate; script: string },
+  ) => Promise<Transcript>;
+  cancelTranscribe: (key: string) => Promise<void>;
+  /** asks a model that sees and hears about a part of a source, in seconds */
+  askAboutFootage: (
+    footage: Footage,
+    request: { question: string; start: number; end: number },
+  ) => Promise<string>;
+  /** asks Claude for the next step of a conversation */
+  think: (request: ThoughtRequest) => Promise<Thought>;
+  cancelThink: () => Promise<void>;
+  /** finds the conversation about a film */
+  openTalk: (film: string) => Promise<Talk | undefined>;
+  saveTalk: (film: string, talk: Talk) => Promise<void>;
+  /** finds what the person decided for every film */
+  readPreferences: () => Promise<Preferences>;
+  savePreferences: (preferences: Preferences) => Promise<void>;
 }
 
 /** api as the window sees it */

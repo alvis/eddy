@@ -1,9 +1,10 @@
 import { Icon } from '#components/primitives/Icon';
 
+import { useSession, useSessionStore, useFilm } from '#session';
+
 import { Block } from '../components/Block';
 import { Thumbnails } from '../components/Thumbnails';
 import { useDrag } from '../hooks/useDrag';
-import { useEditing, useEditingStore, useFilm } from '../hooks/useEditing';
 import { dragClip, dragClipEdge } from '../timeline/gestures';
 import { LANE_COLORS, LANE_HEIGHTS } from '../timeline/lanes';
 
@@ -40,9 +41,9 @@ export const FaceLane: FC<LaneProps> = ({
   ...divProps
 }) => {
   const { film, layout } = useFilm();
-  const store = useEditingStore();
-  const selection = useEditing((state) => state.selection);
-  const previews = useEditing((state) => state.previews);
+  const store = useSessionStore();
+  const selection = useSession((state) => state.selection);
+  const previews = useSession((state) => state.previews);
   const drag = useDrag();
   const { select, tryEdits, finishDraft } = store.getState();
 

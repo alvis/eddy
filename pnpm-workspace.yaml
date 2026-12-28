@@ -1,4 +1,6 @@
 allowBuilds:
   electron: true
   esbuild: true
+  # its script only fetches graphics card support for Linux
+  onnxruntime-node: false
   unrs-resolver: true

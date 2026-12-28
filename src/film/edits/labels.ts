@@ -17,6 +17,7 @@ const LABELS: Labels = {
   removeClip: () => 'Removed a clip',
   cutRanges: (_, { ranges }) =>
     ranges.length === 1 ? 'Cut a pause' : `Cut ${ranges.length} pauses`,
+  restoreRange: () => 'Brought a part back',
   setJoin: (_, { join }) =>
     join ? 'Set a transition' : 'Removed a transition',
   addPiece: (film, { piece }) => `Added to ${getTrackName(film, piece.track)}`,
@@ -31,6 +32,17 @@ const LABELS: Labels = {
   changeTrack: (film, { track }) => `Changed ${getTrackName(film, track)}`,
   removeTrack: (film, { track }) =>
     `Removed the layer ${getTrackName(film, track)}`,
+  setLanguage: () => 'Changed the language',
+  addLines: (_, { lines }) =>
+    lines.length === 1 ? 'Added a line' : `Added ${lines.length} lines`,
+  changeLine: (film, { line }) => `Changed ${getLineName(film, line)}`,
+  moveLine: (film, { line }) => `Moved ${getLineName(film, line)}`,
+  removeLine: (film, { line }) => `Removed ${getLineName(film, line)}`,
+  addTake: (film, { take }) => `Recorded ${getLineName(film, take.line)}`,
+  removeTake: (film, { take }) =>
+    `Removed a take of ${getLineName(film, getTakeLine(film, take))}`,
+  chooseTake: (film, { take }) =>
+    `Chose a take of ${getLineName(film, getTakeLine(film, take))}`,
 };
 
 /**
@@ -66,4 +78,24 @@ function getPieceTrack(film: Film, id: string): string {
  */
 function getTrackName(film: Film, id: string): string {
   return film.tracks.find((track) => track.id === id)!.name;
+}
+
+/**
+ * finds the line of a take
+ * @param film film to look in
+ * @param id take to find, as the edit names it
+ * @returns line the take belongs to
+ */
+function getTakeLine(film: Film, id: string): string {
+  return film.takes.find((take) => take.id === id)!.line;
+}
+
+/**
+ * names a line by its position in the script
+ * @param film film to look in
+ * @param id line to find, as the edit names it
+ * @returns name such as `line 3`
+ */
+function getLineName(film: Film, id: string): string {
+  return `line ${film.lines.findIndex((line) => line.id === id) + 1}`;
 }

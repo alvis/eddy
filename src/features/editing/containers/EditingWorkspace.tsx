@@ -1,41 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-import { IconButton } from '#components/primitives/IconButton';
 import { Segments } from '#components/primitives/Segments';
 
-import {
-  EditingContext,
-  useEditing,
-  useEditingStore,
-} from '../hooks/useEditing';
+import { useSessionStore } from '#session';
+
 import { useShortcuts } from '../hooks/useShortcuts';
-import { createEditingStore } from '../stores/editing-store';
 
 import { Bench } from './Bench';
-import { ExportDialog } from './ExportDialog';
 import { Helpers } from './Helpers';
 import { Library } from './Library';
+import { Script } from './Script';
 import { Timeline } from './Timeline';
 import { TimelineToolbar } from './TimelineToolbar';
-import { TopBar } from './TopBar';
 import { Viewer } from './Viewer';
+import { WordCount } from './WordCount';
 
 import type { ComponentPropsWithoutRef, FC } from 'react';
 
-import type { OpenedFilm, StudioBridge } from '#bridge';
-
-/** film with the way to the desktop side */
+/** screen for cutting the film */
 export type EditingWorkspaceProps = Omit<
   ComponentPropsWithoutRef<'div'>,
   'children'
-> & {
-  opened: OpenedFilm;
-  bridge: StudioBridge;
-  /** goes back to all films */
-  onLeave: () => void;
-};
+>;
 
 const PANELS = [
+  { value: 'script', label: 'Script' },
   { value: 'library', label: 'Library' },
   { value: 'helpers', label: 'AI helpers' },
 ];
@@ -43,66 +32,29 @@ const PANELS = [
 /**
  * shows everything that is needed to edit one film
  * @param props props of the component
- * @param props.opened film with its folder
  * @returns rendered element
  */
-export const EditingWorkspace: FC<EditingWorkspaceProps> = ({
-  opened,
-  ...frameProps
-}) => {
-  const { bridge } = frameProps;
-  const [store] = useState(() => createEditingStore(opened, bridge));
-
-  useEffect(() => store.getState().connect(), [store]);
-
-  return (
-    <EditingContext value={store}>
-      <WorkspaceFrame {...frameProps} />
-    </EditingContext>
+export const EditingWorkspace: FC<EditingWorkspaceProps> = (props) => {
+  const store = useSessionStore();
+  const [panel, setPanel] = useState(() =>
+    // there is nothing to read in an empty film
+    store.getState().history.film.clips.length > 0 ? 'script' : 'library',
   );
-};
-
-/**
- * arranges the parts of the workspace and takes files that are dropped
- * @param props props of the component
- * @param props.bridge calls to the desktop side
- * @param props.onLeave goes back to all films
- * @returns rendered element
- */
-const WorkspaceFrame: FC<Omit<EditingWorkspaceProps, 'opened'>> = ({
-  bridge,
-  onLeave,
-  ...divProps
-}) => {
-  const [panel, setPanel] = useState('library');
-  const notice = useEditing((state) => state.notice);
-  const { importFiles, dismissNotice } = useEditingStore().getState();
 
   useShortcuts();
 
   return (
-    <div
-      className="flex h-full flex-col"
-      onDragOver={(event) => {
-        event.preventDefault();
-      }}
-      onDrop={(event) => {
-        event.preventDefault();
-        void importFiles(
-          [...event.dataTransfer.files].map(bridge.getDroppedPath),
-        );
-      }}
-      {...divProps}>
-      <TopBar onLeave={onLeave} />
+    <div className="flex h-full flex-col" {...props}>
       <div className="flex min-h-0 flex-1">
         <aside
-          aria-label="Footage and helpers"
+          aria-label="Script, footage and helpers"
           className="
             flex w-[320px] flex-none flex-col border-r border-line bg-panel
           ">
           <div
             className="
-              flex h-10 flex-none items-center border-b border-line px-3
+              flex h-10 flex-none items-center justify-between gap-2 border-b
+              border-line px-2.5
             ">
             <Segments
               label="Panel"
@@ -110,8 +62,11 @@ const WorkspaceFrame: FC<Omit<EditingWorkspaceProps, 'opened'>> = ({
               value={panel}
               onChoose={setPanel}
             />
+            {panel === 'script' && <WordCount />}
           </div>
-          {panel === 'library' ? <Library /> : <Helpers />}
+          {panel === 'script' && <Script />}
+          {panel === 'library' && <Library />}
+          {panel === 'helpers' && <Helpers />}
         </aside>
         <main className="flex min-w-0 flex-1 flex-col">
           <Viewer />
@@ -124,20 +79,6 @@ const WorkspaceFrame: FC<Omit<EditingWorkspaceProps, 'opened'>> = ({
         <TimelineToolbar />
         <Timeline />
       </section>
-      <ExportDialog onShowFile={(path) => void bridge.showFile(path)} />
-      {notice && (
-        <div
-          className="
-            fixed right-4 bottom-4 z-60 flex max-w-[420px] items-start gap-2
-            rounded-[10px] border border-edge bg-raised py-2 pr-2 pl-4 shadow-xl
-          "
-          role="alert">
-          <p className="max-h-40 overflow-y-auto py-1.5 wrap-break-word">
-            {notice}
-          </p>
-          <IconButton icon="close" label="Dismiss" onClick={dismissNotice} />
-        </div>
-      )}
     </div>
   );
 };

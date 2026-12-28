@@ -1,8 +1,8 @@
-import { expect } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 
 import { createFilm, startHistory } from '#film';
 
-import { talk, withFilm } from '../.stories.fixtures';
+import { talk, withFilm } from '#stories';
 
 import { Library } from './Library';
 
@@ -34,12 +34,24 @@ export const Default: Story = {
     await expect(first).toHaveTextContent('1:00, in the film');
     await expect(picture).not.toHaveTextContent('in the film');
 
-    for (const button of picture.querySelectorAll('button')) {
-      await userEvent.click(button);
+    for (const name of ['Face', 'Screen']) {
+      await userEvent.click(within(picture).getByRole('button', { name }));
     }
 
     await expect(picture).toHaveTextContent('in the film');
     await userEvent.click(canvas.getByRole('button', { name: 'Import files' }));
+  },
+};
+
+export const Searching: Story = {
+  decorators: [withFilm()],
+  play: async ({ canvas, userEvent }) => {
+    const field = canvas.getByRole('searchbox');
+
+    await userEvent.type(field, 'calendar');
+    await expect(canvas.getAllByText(/^Said in/)).toHaveLength(2);
+    await userEvent.clear(field);
+    await expect(canvas.getByText('Team view.jpg')).toBeVisible();
   },
 };
 

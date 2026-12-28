@@ -1,8 +1,14 @@
 import { Button } from '#components/primitives/Button';
 import { formatTime, toFrames } from '#film';
 
-import { useEditing, useEditingStore, useFilm } from '../hooks/useEditing';
-import { removeSelection, splitAtPlayhead } from '../stores/commands';
+import {
+  useSession,
+  useSessionStore,
+  useFilm,
+  removeSelection,
+  splitAtPlayhead,
+} from '#session';
+
 import { dragClipEdge } from '../timeline/gestures';
 
 import type { FC } from 'react';
@@ -33,8 +39,8 @@ const TRIMS: Array<{ label: string; side: Side; delta: number }> = [
  */
 export const ClipBench: FC<BenchPartProps> = ({ id, ...divProps }) => {
   const { film, layout } = useFilm();
-  const store = useEditingStore();
-  const frame = useEditing((state) => state.frame);
+  const store = useSessionStore();
+  const frame = useSession((state) => state.frame);
   const { edit, select } = store.getState();
   const { clip, source, start, end } = layout.clips.find(
     ({ clip }) => clip.id === id,

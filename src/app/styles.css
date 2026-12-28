@@ -1,10 +1,14 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/literata';
 
 @source '../';
 
 @theme {
   --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+
+  /* words that somebody says */
+  --font-script: 'Literata Variable', Georgia, serif;
 
   /* neutral grays, so the colors of a film can be judged */
   --color-ground: #0c0c0d;
@@ -21,6 +25,10 @@
   /* belongs to the assistant and to nothing else */
   --color-eddy: #c8f04f;
   --color-eddy-ink: #14180a;
+  --color-eddy-text: #d3f56a;
+  --color-eddy-soft: #2c3414;
+  --color-eddy-panel: #20240f;
+  --color-eddy-line: #56652a;
 
   /* layers of the timeline */
   --color-layer-zoom: #d8cf9a;

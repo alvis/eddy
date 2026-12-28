@@ -91,6 +91,36 @@ const trackSchema = z.object({
   gain: z.number().optional(),
 });
 
+const lineSchema = z.object({
+  id,
+  /** title of the scene that begins with this line */
+  heading: z.string().optional(),
+  /** words to say, in any language */
+  text: z.string(),
+  /** a few words for each thought, to speak freely */
+  points: z.array(z.string()).optional(),
+});
+
+const takeSchema = z.object({
+  id,
+  line: id,
+  source: id,
+  /** first source frame that belongs to the line */
+  in: frame,
+  /** source frame after the last one that belongs to it */
+  out: length,
+  /** words of the line when it was recorded, which may have changed since */
+  text: z.string().optional(),
+  /** what the screen showed meanwhile */
+  screen: z
+    .object({
+      source: id,
+      /** frames the screen recording is ahead of the take, or behind it */
+      shift: z.number().int(),
+    })
+    .optional(),
+});
+
 /** contract of `film.json`, the file that holds one film */
 export const filmSchema = z.object({
   version: z.literal(FILM_VERSION),
@@ -105,6 +135,12 @@ export const filmSchema = z.object({
   /** screens and sounds on their own layers */
   pieces: z.array(pieceSchema),
   zooms: z.array(zoomSchema),
+  /** language that is spoken, such as `en` or `yue` */
+  language: z.string().optional(),
+  /** script in its order, empty for a film that is only cut */
+  lines: z.array(lineSchema).default([]),
+  /** recordings of the lines, oldest first */
+  takes: z.array(takeSchema).default([]),
 });
 
 /** one film with its footage, cuts and layers */
@@ -130,6 +166,12 @@ export type Zoom = z.infer<typeof zoomSchema>;
 
 /** layer of the timeline */
 export type Track = z.infer<typeof trackSchema>;
+
+/** sentence or thought of the script */
+export type Line = z.infer<typeof lineSchema>;
+
+/** part of a source in which somebody says a line */
+export type Take = z.infer<typeof takeSchema>;
 
 /** where a screen goes in the frame */
 export type Place = z.infer<typeof placeSchema>;

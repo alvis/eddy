@@ -3,9 +3,15 @@ import { IconButton } from '#components/primitives/IconButton';
 import { Slider } from '#components/primitives/Slider';
 import { toSeconds } from '#film';
 
-import { useEditing, useEditingStore, useFilm } from '../hooks/useEditing';
-import { removeSelection, splitAtPlayhead } from '../stores/commands';
-import { SCALE_LIMITS } from '../stores/view-actions';
+import {
+  useSession,
+  useSessionStore,
+  useFilm,
+  removeSelection,
+  splitAtPlayhead,
+  SCALE_LIMITS,
+} from '#session';
+
 import { HEADER_WIDTH } from '../timeline/lanes';
 
 import type { ComponentPropsWithoutRef, FC } from 'react';
@@ -39,11 +45,11 @@ const SCALE_STEP = 0.01;
  */
 export const TimelineToolbar: FC<TimelineToolbarProps> = (props) => {
   const { film, layout } = useFilm();
-  const store = useEditingStore();
-  const done = useEditing(({ history }) => history.done.at(-1)?.label);
-  const undone = useEditing(({ history }) => history.undone.at(-1)?.label);
-  const scale = useEditing((state) => state.scale);
-  const hasSelection = useEditing(({ selection }) => selection !== undefined);
+  const store = useSessionStore();
+  const done = useSession(({ history }) => history.done.at(-1)?.label);
+  const undone = useSession(({ history }) => history.undone.at(-1)?.label);
+  const scale = useSession((state) => state.scale);
+  const hasSelection = useSession(({ selection }) => selection !== undefined);
   const { undo, redo, edit, setScale } = store.getState();
 
   return (

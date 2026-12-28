@@ -7,15 +7,24 @@ import {
   dialog,
   ipcMain,
   protocol,
+  safeStorage,
   session,
   shell,
+  systemPreferences,
 } from 'electron';
 
-import { CALL_NAMES, getChannel, MEDIA_SCHEME } from '#bridge';
+import { CALL_NAMES, getChannel, KEY_PAGES, MEDIA_SCHEME } from '#bridge';
+import { WordModel } from '#listening';
 
+import createWordWorker from '../listening/word-worker?nodeWorker';
+
+import { Accounts } from './accounts';
 import { getConfigPath, readConfig } from './config';
 import { respondWithPreview } from './media-response';
+import { captureScreens } from './screens';
 import { createStudio } from './studio';
+
+import type { StudioParams } from './studio';
 
 const WINDOW_SIZE = {
   width: 1512,
@@ -26,6 +35,9 @@ const WINDOW_SIZE = {
 
 /** folders of tools that apps started from the Finder do not see */
 const MAC_TOOL_PATHS = ['/opt/homebrew/bin', '/usr/local/bin'];
+
+/** what a page may ask for: devices, screens, and a display that stays on */
+const PERMISSIONS = new Set(['media', 'display-capture', 'screen-wake-lock']);
 
 /** opens the window of the app */
 async function openWindow(): Promise<void> {
@@ -41,7 +53,13 @@ async function openWindow(): Promise<void> {
   const address = process.env.ELECTRON_RENDERER_URL;
 
   // the window shows nothing but the app itself
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (Object.values(KEY_PAGES).includes(url)) {
+      void shell.openExternal(url);
+    }
+
+    return { action: 'deny' };
+  });
   window.webContents.on('will-navigate', (event) => {
     event.preventDefault();
   });
@@ -51,28 +69,60 @@ async function openWindow(): Promise<void> {
     : window.loadFile(join(import.meta.dirname, '../renderer/index.html')));
 }
 
+/**
+ * sends news to every window
+ * @param name kind of news
+ * @param event what happened
+ */
+const announce: StudioParams['announce'] = (name, event) => {
+  for (const window of BrowserWindow.getAllWindows()) {
+    window.webContents.send(getChannel(name), event);
+  }
+};
+
 /** connects the calls of the window */
 async function connectWindow(): Promise<void> {
-  const previews = join(app.getPath('userData'), 'previews');
+  const directory = app.getPath('userData');
+  const previews = join(directory, 'previews');
   const studio = createStudio({
-    config: await readConfig(getConfigPath(app.getPath('userData'))),
+    config: await readConfig(getConfigPath(directory)),
+    directory,
     previews,
+    accounts: new Accounts({
+      path: join(directory, 'accounts.json'),
+      environment: process.env,
+      vault: {
+        encrypt: async (text) => safeStorage.encryptStringAsync(text),
+        decrypt: async (secret) =>
+          (await safeStorage.decryptStringAsync(secret)).result,
+      },
+    }),
+    wordModel: new WordModel({
+      directory: join(directory, 'models'),
+      createWorker: createWordWorker,
+      onProgress: (share) => {
+        announce('wordModelProgress', { share });
+      },
+    }),
     platform: process.platform,
-    chooseFootage: async () => {
-      const { filePaths } = await dialog.showOpenDialog({
-        properties: ['openFile', 'multiSelections'],
-      });
+    system: {
+      chooseFootage: async () => {
+        const { filePaths } = await dialog.showOpenDialog({
+          properties: ['openFile', 'multiSelections'],
+        });
 
-      return filePaths;
+        return filePaths;
+      },
+      showFile: async (path) => {
+        shell.showItemInFolder(path);
+      },
+      ...captureScreens(),
+      allowDevice: async (device) =>
+        // only a Mac asks the person, once for each app
+        process.platform !== 'darwin' ||
+        (await systemPreferences.askForMediaAccess(device)),
     },
-    showFile: async (path) => {
-      shell.showItemInFolder(path);
-    },
-    announce: (name, event) => {
-      for (const window of BrowserWindow.getAllWindows()) {
-        window.webContents.send(getChannel(name), event);
-      }
-    },
+    announce,
   });
 
   for (const name of CALL_NAMES) {
@@ -81,6 +131,12 @@ async function connectWindow(): Promise<void> {
     );
   }
 
+  // the window records and nothing else, so everything else is refused
+  session.defaultSession.setPermissionRequestHandler(
+    (_, permission, answer) => {
+      answer(PERMISSIONS.has(permission));
+    },
+  );
   // its dictionaries would be downloaded from another company
   session.defaultSession.setSpellCheckerEnabled(false);
 
