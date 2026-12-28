@@ -106,9 +106,9 @@ export const FilmList: FC<FilmListProps> = ({
             Nothing here yet. Films stay in a folder on this Mac.
           </p>
         )}
-        <ul className="
-          grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4
-        ">
+        <ul
+          aria-label="Films"
+          className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
           {films.map((film) => (
             <li key={film.id}>
               <button

@@ -39,9 +39,9 @@ export const Library: FC<LibraryProps> = (props) => {
           Import files
         </Button>
       </div>
-      <ul className="
-        flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-3
-      ">
+      <ul
+        aria-label="Footage"
+        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-3">
         {film.sources.map((source) => (
           <SourceCard
             key={source.id}
