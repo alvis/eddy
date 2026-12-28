@@ -69,6 +69,7 @@ export const Library: FC<LibraryProps> = (props) => {
       </div>
       {query.trim() === '' ? (
         <ul
+          aria-label="Footage"
           className="
             flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-3
           ">
